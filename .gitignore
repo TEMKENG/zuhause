@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+access.key
+*.sqlite
+*.sqlite-*
+media/*
+!media/.gitkeep
+*.log
