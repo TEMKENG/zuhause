@@ -47,6 +47,7 @@
         <span class="pill" id="spacedeskTopPill"><span class="dot warn" id="sdDot"></span><span id="sdTopText">Zweitbildschirm</span></span>
       </div>
       <div class="topbar-actions">
+        <button class="btn-ghost btn-sm" id="residentCameraActive" type="button" hidden>Kamera an · Pausieren</button>
         <button class="btn-intel btn-sm" id="btnInstallApp" style="display:none">⬇ App installieren</button>
         <button class="btn-ghost btn-sm" id="btnShowQrTop" title="Handy oder Tablet per QR-Code verbinden">⊞ QR-Code</button>
         <button class="btn-primary btn-sm" id="btnSpacedeskTop">🖥 Zweitbildschirm</button>
@@ -339,6 +340,23 @@
       <!-- TAB 7: SETTINGS -->
       <section id="settings" class="tab">
         <div class="grid">
+          <article class="card span-6">
+            <h2>Bewohner &amp; persönliche Begrüßung</h2>
+            <p class="muted">Wer mitmachen möchte, richtet hier einmal ein Profil ein. Das Tablet speichert nur den Namen und die berechneten Gesichtsmerkmale in diesem Browser.</p>
+            <form id="residentForm" class="field">
+              <label for="residentName">Vorname</label>
+              <input id="residentName" required maxlength="40" autocomplete="off">
+              <label><input id="residentConsent" type="checkbox" required> Ich möchte anhand meines Gesichts begrüßt werden.</label>
+              <button id="residentAdd" class="btn-primary" type="submit">Profil hinzufügen</button>
+            </form>
+            <video id="residentPreview" class="resident-preview" muted playsinline hidden aria-label="Vorschau der Frontkamera"></video>
+            <p id="residentStatus" class="soft" role="status"></p>
+            <ul id="residentList" class="resident-list"></ul>
+            <div class="chip-row">
+              <button id="residentToggle" class="btn-intel" type="button">Begrüßung einschalten</button>
+              <button id="residentTest" class="btn-ghost" type="button">Ton testen</button>
+            </div>
+          </article>
           <!-- Location Settings -->
           <article class="card span-6">
             <div class="card-kicker">Standort &amp; Datenschutz</div>
@@ -475,6 +493,7 @@
   <script src="/static/js/routines.js"></script>
   <script src="/static/js/memory.js"></script>
   <script src="/static/js/ambient.js"></script>
+  <script src="/static/js/residents.js"></script>
   <script src="/static/js/app.js"></script>
 </body>
 </html>

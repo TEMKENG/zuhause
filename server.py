@@ -14,8 +14,10 @@ import mimetypes
 import os
 import pathlib
 import queue
+import re
 import secrets
 import socket
+import ssl
 import urllib.parse
 from http.server import BaseHTTPRequestHandler
 from typing import Any, Callable, Dict, Optional
@@ -220,7 +222,9 @@ def make_handler(ctx: AppContext):
             return
 
         def send_payload(self, data: Any, code: int = 200, mime: str = "application/json; charset=utf-8") -> None:
-            body = json.dumps(data, ensure_ascii=False).encode("utf-8") if mime.startswith("application/json") else data
+            body = data
+            if mime.startswith("application/json") and not isinstance(data, bytes):
+                body = json.dumps(data, ensure_ascii=False).encode("utf-8")
             self.send_response(code)
             self.send_header("Content-Type", mime)
             self.send_header("Content-Length", str(len(body)))
@@ -335,6 +339,12 @@ def make_handler(ctx: AppContext):
                 return self.send_payload(ctx.storage.export_backup())
 
             if path == "/api/pairing/qr":
+                tls_hostname = getattr(self.server, "tls_hostname", None)
+                if tls_hostname:
+                    url = f"https://{tls_hostname}:{self.server.server_port}/#{ctx.token}"
+                    return self.send_payload(
+                        {"url": url, "local_url": None, "all_urls": [url], "svg": render_qr_svg(url)}
+                    )
                 host_hdr = self.headers.get("Host", "")
                 port_part = host_hdr.split(":")[1] if ":" in host_hdr else str(os.environ.get("PORT", os.environ.get("ZUHAUSE_PORT", "8765")))
                 ips = [ip for ip in discover_local_ipv4_addresses() if not ip.startswith("100.")]
@@ -532,25 +542,57 @@ def make_handler(ctx: AppContext):
     return ZuhauseHandler
 
 
-def create_server(host: str = "0.0.0.0", port: int = 8765, ctx: Optional[AppContext] = None) -> ZuhauseHTTPServer:
+def create_server(
+    host: str = "0.0.0.0",
+    port: int = 8765,
+    ctx: Optional[AppContext] = None,
+    *,
+    tls_context: Optional[ssl.SSLContext] = None,
+    tls_hostname: Optional[str] = None,
+) -> ZuhauseHTTPServer:
     context = ctx or AppContext()
-    return ZuhauseHTTPServer((host, port), make_handler(context))
+    server = ZuhauseHTTPServer((host, port), make_handler(context))
+    server.tls_context = tls_context
+    server.tls_hostname = tls_hostname
+    return server
+
+
+def load_tls_config() -> tuple[Optional[ssl.SSLContext], Optional[str]]:
+    cert = os.environ.get("ZUHAUSE_TLS_CERT", "").strip()
+    key = os.environ.get("ZUHAUSE_TLS_KEY", "").strip()
+    hostname = os.environ.get("ZUHAUSE_TLS_HOSTNAME", "").strip()
+    if not (cert or key or hostname):
+        return None, None
+    if not (cert and key and re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9.-]{0,252}", hostname)):
+        raise ValueError("HTTPS benötigt ZUHAUSE_TLS_CERT, ZUHAUSE_TLS_KEY und eine LAN-IP oder einen DNS-Namen in ZUHAUSE_TLS_HOSTNAME.")
+    tls_context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    tls_context.minimum_version = ssl.TLSVersion.TLSv1_2
+    tls_context.load_cert_chain(certfile=cert, keyfile=key)
+    return tls_context, hostname
 
 
 if __name__ == "__main__":
     host = os.environ.get("ZUHAUSE_HOST", "0.0.0.0")
     port = int(os.environ.get("PORT", os.environ.get("ZUHAUSE_PORT", "8765")))
+    try:
+        tls_context, tls_hostname = load_tls_config()
+    except (OSError, ValueError) as exc:
+        raise SystemExit(f"HTTPS konnte nicht eingerichtet werden: {exc}") from exc
     single_inst = os.environ.get("ZUHAUSE_SINGLE_INSTANCE", "1" if os.name == "nt" else "0")
     if single_inst.lower() in ("1", "true", "yes"):
         ensure_single_instance(port=port, pid_file=ROOT / ".server.pid")
     ctx = AppContext()
-    ips = [ip for ip in discover_local_ipv4_addresses() if not ip.startswith("100.")]
-    print(f"Zuhause. Lokal:     http://127.0.0.1:{port}/#{ctx.token}", flush=True)
-    for ip in ips:
-        print(f"Zuhause. WLAN:      http://{ip}:{port}/#{ctx.token}", flush=True)
-    print(f"Zuhause. Kurzname:  http://{socket.gethostname().lower()}.local:{port}/#{ctx.token}", flush=True)
+    server = create_server(host, port, ctx, tls_context=tls_context, tls_hostname=tls_hostname)
+    port = server.server_port
+    if tls_hostname:
+        print(f"Zuhause. WLAN:      https://{tls_hostname}:{port}/#{ctx.token}", flush=True)
+    else:
+        ips = [ip for ip in discover_local_ipv4_addresses() if not ip.startswith("100.")]
+        print(f"Zuhause. Lokal:     http://127.0.0.1:{port}/#{ctx.token}", flush=True)
+        for ip in ips:
+            print(f"Zuhause. WLAN:      http://{ip}:{port}/#{ctx.token}", flush=True)
+        print(f"Zuhause. Kurzname:  http://{socket.gethostname().lower()}.local:{port}/#{ctx.token}", flush=True)
     print("Tipp: Für Handy/Tablet einfach in Zuhause. auf 'QR-Code' klicken & abfotografieren.", flush=True)
-    server = create_server(host, port, ctx)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

@@ -416,6 +416,11 @@ class TestHttpServer(unittest.TestCase):
             self.assertEqual(resp.status, 200)
             self.assertIn(b"CACHE_NAME", resp.read())
 
+        model_path = "/static/vendor/face-api/tiny_face_detector_model-weights_manifest.json"
+        with opener.open(f"http://127.0.0.1:{self.port}{model_path}", timeout=5) as resp:
+            self.assertEqual(resp.headers.get_content_type(), "application/json")
+            self.assertEqual(json.load(resp)[0]["paths"], ["tiny_face_detector_model-shard1"])
+
         # Cross-device POST immediately increments sync version & broadcasts to subscribers
         sub_id, q = self.ctx.sync_bus.subscribe("Tablet")
         try:

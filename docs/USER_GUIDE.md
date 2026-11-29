@@ -110,6 +110,15 @@ Im Tab **❖ Home Memory** vergisst du keine Wartung mehr – z. B. Luftreiniger
 
 ![Digital Home Memory](./images/home-memory.png)
 
+### Persönliche Begrüßung am Tablet
+
+1. Öffne Zuhause. am Tablet über die [HTTPS-Adresse im Heimnetz](WEB_SYNC_DEPLOYMENT.md#4-https-für-die-tablet-kamera).
+2. Gehe zu **Einrichten → Bewohner & persönliche Begrüßung**. Gib deinen Vornamen ein, bestätige das freiwillige Profil und tippe auf **Profil hinzufügen**. Erlaube den Kamerazugriff und schau allein aus kurzer Entfernung ins Tablet. Jeder Bewohner kann so einmal ein eigenes Profil hinzufügen.
+3. Tippe auf **Begrüßung einschalten** und danach auf **Ton testen**. Für die Sprache braucht der Browser eine installierte lokale deutsche Stimme. Je nach Browser kann nach dem Neuladen ein erneuter Tipp für den Ton nötig sein.
+4. Lass das Dashboard geöffnet. Bei einer eindeutigen Zuordnung erscheint „Hey Thibou, wie geht’s dir?“ auch als Text. Das Tablet begrüßt dich einmal pro Besuch im Kamerabereich. Bei Gästen, mehreren erkannten Gesichtern oder unsicherer Zuordnung bleibt es still.
+
+**Kamera an · Pausieren** schaltet die Kamera aus. Ein verdeckter Tab und der manuell geöffnete Ruhemodus unterbrechen den Betrieb ebenfalls. Bei eingeschalteter Begrüßung bleibt das Dashboard nach Ablauf des automatischen Ruhemodus geöffnet. Wenn das Tablet sein Display abschaltet, nutze bei Bedarf **Display wach halten** oder die Display-Einstellungen des Tablets. Mit **Löschen** entfernst du den Namen und die Gesichtsmerkmale eines Profils. Profile bleiben in diesem Browser erhalten und werden nicht mit anderen Geräten synchronisiert. Beim Löschen der Websitedaten oder Wechsel der Adresse richtet jeder sein Profil neu ein.
+
 ---
 
 ## 5. Offline-Verhalten, Sicherung & Fehlerbehebung
@@ -120,7 +129,7 @@ Im Tab **❖ Home Memory** vergisst du keine Wartung mehr – z. B. Luftreiniger
 | **PC im Ruhemodus / Server gestoppt** | Das Tablet zeigt den letzten gespeicherten Stand im Offline-Modus an. Nach Neustart des PCs verbindet sich das Tablet automatisch neu. |
 | **„Zugangsschlüssel prüfen“** | Die URL einmalig erneut inklusive `#<ZUGANGSSCHLÜSSEL>` öffnen (wird beim Serverstart in der Konsole angezeigt). |
 | **spacedesk nicht erreichbar** | Prüfen, ob die *spacedesk Driver Console* auf dem PC läuft und Windows-Firewall TCP-Port `28252` im privaten Netzwerk zulässt. |
-| **Datensicherung** | Unter **⚙ Einrichten → ↓ Vollständige Sicherung (JSON)** alle Daten exportieren oder bei gestopptem Server `family.sqlite` und `access.key` sichern. |
+| **Datensicherung** | Unter **⚙ Einrichten → ↓ Vollständige Sicherung (JSON)** die Serverdaten exportieren oder bei gestopptem Server `family.sqlite` und `access.key` sichern. Bewohnerprofile verbleiben auf dem jeweiligen Tablet. |
 
 ---
 

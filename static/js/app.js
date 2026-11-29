@@ -30,6 +30,7 @@
   };
 
   function switchTab(tabId) {
+    document.dispatchEvent(new CustomEvent("zuhause:tab", { detail: tabId }));
     Array.prototype.forEach.call(document.querySelectorAll(".tab"), function (t) {
       t.className = t.id === tabId ? "tab activeTab" : "tab";
     });
@@ -567,7 +568,9 @@
     }
 
     var restTimeoutMin = (state.snapshot && state.snapshot.settings.appearance.rest_timeout_minutes) || 5;
-    if (Date.now() - state.lastTouch > restTimeoutMin * 60000 && $("rest").style.display !== "block") {
+    var residentWatching = global.ZuhauseResidents && global.ZuhauseResidents.isWatching();
+    if (!residentWatching &&
+        Date.now() - state.lastTouch > restTimeoutMin * 60000 && $("rest").style.display !== "block") {
       global.ZuhauseAmbient.enterRestMode();
     }
   }

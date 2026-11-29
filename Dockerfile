@@ -17,7 +17,8 @@ EXPOSE 8765
 
 VOLUME ["/data", "/app/media"]
 
+# The loopback health probe checks liveness. Tablet clients validate the LAN certificate.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \
-  CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8765/api/health', timeout=3)"
+  CMD python -c "import os, ssl, urllib.request; tls = bool(os.getenv('ZUHAUSE_TLS_CERT')); scheme = 'https' if tls else 'http'; port = os.getenv('PORT', os.getenv('ZUHAUSE_PORT', '8765')); urllib.request.urlopen(f'{scheme}://127.0.0.1:{port}/api/health', timeout=3, context=ssl.SSLContext(ssl.PROTOCOL_TLS) if tls else None)"
 
 CMD ["python", "server.py"]

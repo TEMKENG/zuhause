@@ -53,6 +53,7 @@ Die Dokumentation ist klar nach Zielgruppen und Themen getrennt:
 - **Intelligent Home Routines:** Konfigurierbare Abläufe für Zeitfenster, Gebetszeiten, Sonnenauf-/-untergang und Wetter.
 - **Ambient Home Intelligence:** Kontextabhängige Anpassung (*Morgen*, *Tag*, *Abend*, *Nacht*), Hell-/Dunkelmodus, Display-Dimmung und ruhiger Ambient-Ruhemodus.
 - **Digital Home Memory:** Wiederkehrende Wartungen, Filterwechsel und Ablaufdaten mit Ein-Klick-Erledigung und vollständiger Historie.
+- **Persönliche Begrüßung:** Bewohner richten einmal ein Profil am Tablet ein. Das Dashboard erkennt sie mit der eingebauten Frontkamera und begrüßt sie bei eindeutiger Zuordnung. Die Verarbeitung bleibt auf dem Tablet. Für den Kamerazugriff ist [HTTPS im Heimnetz](docs/WEB_SYNC_DEPLOYMENT.md#4-https-für-die-tablet-kamera) erforderlich.
 
 ---
 

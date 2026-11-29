@@ -36,3 +36,21 @@
 ## 3. Hinweis zur gemeinsamen Haushalts-Datenbank
 
 `Zuhause.` nutzt eine einzige gemeinsame Haushalts-Datenbank (`family.sqlite`) ohne getrennte Benutzerkonten und ist bewusst für die Menschen **im selben WLAN/Haushalt** gedacht – nicht zum öffentlichen Teilen im Internet. Für eigene Server-Setups liegt optional weiterhin das [Dockerfile](../Dockerfile) bei.
+
+## 4. HTTPS für die Tablet-Kamera
+
+Für die Begrüßung braucht der Browser eine HTTPS-Adresse mit einem Zertifikat, dem das Tablet vertraut. Der Python-Server kann TLS direkt übernehmen und bleibt im Heimnetz. Auf dem Tablet genügt der normale Browser.
+
+1. Wähle eine feste LAN-IP oder einen DNS-Namen, den das Tablet im Heimnetz erreicht. Stelle ein Zertifikat mit genau dieser Adresse als Subject Alternative Name bereit. Für ein privates Testnetz kannst du mit [mkcert](https://github.com/FiloSottile/mkcert#mobile-devices) auf dem Host ein Zertifikat erzeugen und die öffentliche Stamm-CA auf dem Tablet als vertrauenswürdig einrichten. Private Schlüssel bleiben auf dem Host. Installiere das Stammzertifikat nur auf Geräten, die du selbst verwaltest.
+2. Starte Zuhause. aus derselben PowerShell-Sitzung, in der du Zertifikat, Schlüssel und WLAN-Adresse angibst. Ersetze die Beispielwerte durch deine echten Pfade und deine LAN-IP.
+
+   ```powershell
+   $env:ZUHAUSE_TLS_CERT = 'C:\Zuhause-TLS\tablet.pem'
+   $env:ZUHAUSE_TLS_KEY = 'C:\Zuhause-TLS\tablet-key.pem'
+   $env:ZUHAUSE_TLS_HOSTNAME = '192.168.0.15'
+   python server.py
+   ```
+
+3. Öffne die ausgegebene HTTPS-Adresse am Tablet. Der QR-Code für weitere Geräte verwendet dieselbe HTTPS-Adresse. Wenn der Browser eine Zertifikatswarnung zeigt, prüfe Adresse und Vertrauen, bevor du Kamerazugriff erteilst.
+
+Zertifikat und Schlüssel gehören außerhalb des Projektordners und des Containers in einen geschützten Verzeichnisbaum. Wenn du Docker nutzt, binde sie schreibgeschützt ein und gib die Pfade im Container an. Ohne die drei Variablen startet der Server wie bisher über HTTP. Beim Wechsel zu HTTPS kann die Browser-App neu hinzugefügt werden müssen. Die gemeinsame Datenbank bleibt dieselbe, lokale Browserdaten sind an die jeweilige Adresse gebunden.

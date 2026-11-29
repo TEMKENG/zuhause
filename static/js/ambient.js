@@ -82,6 +82,7 @@
     var restEl = global.ZuhauseAPI.$("rest");
     if (!restEl) return;
     restEl.style.display = "block";
+    document.dispatchEvent(new CustomEvent("zuhause:rest", { detail: true }));
     showRestNote();
     moveRestClock();
   }
@@ -89,6 +90,7 @@
   function exitRestMode() {
     var restEl = global.ZuhauseAPI.$("rest");
     if (restEl) restEl.style.display = "none";
+    document.dispatchEvent(new CustomEvent("zuhause:rest", { detail: false }));
   }
 
   function requestWakeLock() {

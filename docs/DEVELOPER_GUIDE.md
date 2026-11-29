@@ -156,3 +156,10 @@ node tests/test_frontend.cjs
 
 ### Architektur- & Workflow-Referenz
 Siehe [ARCHITECTURE.md](./ARCHITECTURE.md) für alle Mermaid-Diagramme, Sequenzabläufe und das Datenbank-ER-Modell.
+## Persönliche Begrüßung
+
+`static/js/residents.js` verarbeitet Kamerabilder im Browser. Die statischen Dateien unter `static/vendor/face-api/` stammen aus [face-api.js 0.22.2](https://github.com/justadudewhohacks/face-api.js/tree/8609b25a15f417398a4d2b95dc91985cd1e0c0c3) und enthalten die MIT-Lizenz. Sie werden beim ersten Start der Kamera vom eigenen Server geladen.
+
+Pro Profil bleiben Vorname, zufällige Kennung und drei Merkmalsvektoren im Speicher der Browser-Adresse. Kamerabilder werden nach jeder Auswertung verworfen. Es gibt keine Server-API für Profile. Die Erkennung dient der Begrüßung und darf nie Zugang oder Berechtigungen steuern. Gesichtsähnlichkeit, Abdeckung, Licht und Kamerawinkel können die Zuordnung beeinflussen.
+
+`node tests/test_frontend.cjs` prüft eindeutige und mehrdeutige Zuordnungen sowie die Wiederholsperre. Für einen Test am Tablet nutze die [HTTPS-Einrichtung](WEB_SYNC_DEPLOYMENT.md#4-https-für-die-tablet-kamera). Prüfe mit freiwilligen Testprofilen die Anmeldung, ein unbekanntes Gesicht, mehrere Personen, Weggehen und Wiederkommen, das Pausieren bei Tabwechsel und Ruhemodus sowie das Löschen eines Profils nach dem Neuladen. Prüfe die Tonausgabe mit der lokalen deutschen Stimme des Tablets.
