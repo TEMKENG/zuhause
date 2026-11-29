@@ -37,6 +37,15 @@
 
 `Zuhause.` nutzt eine einzige gemeinsame Haushalts-Datenbank (`family.sqlite`) ohne getrennte Benutzerkonten und ist bewusst für die Menschen **im selben WLAN/Haushalt** gedacht – nicht zum öffentlichen Teilen im Internet. Für eigene Server-Setups liegt optional weiterhin das [Dockerfile](../Dockerfile) bei.
 
+### Direktstart oder Docker
+
+| Startart | Wann sie sinnvoll ist |
+| --- | --- |
+| **Direktstart mit `Starten.cmd`** | Zuhause. läuft auf deinem Windows-PC und Python ist bereits installiert. Der Direktstart braucht im Alltag nur einen Doppelklick. |
+| **Docker** | Du möchtest die App mitsamt ihrer Python-Umgebung als Image auf einem anderen Rechner oder auf einem Docker-fähigen NAS starten. Verwende ein dauerhaftes Volume für `/data`, damit Haushaltsdaten und Zugangsschlüssel beim Ersetzen des Containers erhalten bleiben. |
+
+Die Gesichtserkennung läuft bei beiden Startarten im Browser des Tablets. Für die Frontkamera braucht das Tablet in beiden Fällen eine HTTPS-Adresse mit einem vertrauenswürdigen Zertifikat.
+
 ## 4. HTTPS für die Tablet-Kamera
 
 Für die Begrüßung braucht der Browser eine HTTPS-Adresse mit einem Zertifikat, dem das Tablet vertraut. Der Python-Server kann TLS direkt übernehmen und bleibt im Heimnetz. Auf dem Tablet genügt der normale Browser.
