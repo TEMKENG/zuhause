@@ -806,49 +806,6 @@ footer a { color: var(--accent); text-decoration: none; }
   .prayer-grid { grid-template-columns: repeat(auto-fit, minmax(90px, 1fr)); }
 }
 
-/* Smartphone Layout (Bottom App Dock & Compact Cockpit) */
-@media (max-width: 640px) {
-  body { padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px)); }
-  .sidebar {
-    position: fixed;
-    top: auto;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px));
-    border-bottom: 0;
-    border-top: 1px solid var(--border);
-    background: var(--surface-solid);
-    z-index: 25;
-  }
-  .brand-lockup { display: none; }
-  .nav-list { width: 100%; justify-content: space-between; gap: 4px; }
-  .nav-btn {
-    flex-direction: column;
-    gap: 3px;
-    padding: 6px 8px;
-    min-height: 52px;
-    font-size: 11px;
-    border-radius: 12px;
-    position: relative;
-  }
-  .nav-badge {
-    position: absolute;
-    top: 3px;
-    right: 4px;
-    font-size: 10px;
-    padding: 1px 5px;
-  }
-  .topbar { padding-top: 12px; }
-  #ambientPill, #spacedeskTopPill { display: none; }
-  .hero { padding: 20px 18px; border-radius: 22px; }
-  .hero-clock { font-size: 54px; letter-spacing: -3px; }
-  .card { padding: 18px; border-radius: 20px; }
-  .briefing-text { font-size: 17px; }
-  .prayer-countdown { flex-direction: column; align-items: flex-start; gap: 6px; }
-  .daily-row { grid-template-columns: 1fr auto; }
-}
-
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }

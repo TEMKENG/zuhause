@@ -6,4 +6,3 @@ access.key
 media/*
 !media/.gitkeep
 *.log
-.server.pid
