@@ -8,6 +8,10 @@
 
   var state = {
     snapshot: null,
+    instanceId: null,
+    syncVersion: 0,
+    sse: null,
+    installPrompt: null,
     online: true,
     lastTouch: Date.now(),
     timerEnd: 0,
@@ -56,6 +60,17 @@
           setConnectionStatus(false, "Server nicht erreichbar", "err");
         }
         return;
+      }
+
+      if (data.instance_id && state.instanceId && data.instance_id !== state.instanceId) {
+        API.toast("Neue Version erkannt", "Oberfläche wird automatisch neu geladen …");
+        setTimeout(function () { window.location.reload(); }, 800);
+        return;
+      }
+      if (data.instance_id) state.instanceId = data.instance_id;
+      if (data.sync) {
+        state.syncVersion = data.sync.version || state.syncVersion;
+        updateSyncBadge(data.sync.clients || 1, true);
       }
 
       state.snapshot = data;
@@ -369,6 +384,9 @@
     $("inpDimLevel").value = String(app.dim_level || 0);
     $("dimValueLabel").textContent = (app.dim_level || 0) + " %";
     $("inpRestTimeout").value = String(app.rest_timeout_minutes || 5);
+    if ($("chkLanOnly")) {
+      $("chkLanOnly").checked = !(snap.settings.network && snap.settings.network.lan_only === false);
+    }
 
     var hidden = app.hidden_widgets || [];
     var wt = $("widgetToggles");
@@ -659,6 +677,90 @@
 
     $("btnWakeLock").onclick = global.ZuhauseAmbient.requestWakeLock;
 
+    function openQrPairingModal() {
+      API.request("/api/pairing/qr", null, function (err, data) {
+        if (err || !data) {
+          API.toast("QR-Code nicht verfügbar", err ? err.message : "");
+          return;
+        }
+        var qrWrap = el("div", {
+          style: "display:flex;justify-content:center;padding:14px;background:#fff;border-radius:18px;width:fit-content;margin:0 auto"
+        });
+        var img = el("img", {
+          src: "data:image/svg+xml;charset=utf-8," + encodeURIComponent(data.svg),
+          alt: "WLAN QR-Code für Zuhause.",
+          style: "width:220px;height:220px;display:block"
+        });
+        qrWrap.appendChild(img);
+
+        var urlBox = el("div", {
+          class: "soft",
+          style: "word-break:break-all;text-align:center;font-family:monospace;font-size:12px",
+          text: data.url
+        });
+
+        var actions = el("div", { class: "chip-row", style: "justify-content:center" }, [
+          el("button", {
+            class: "btn-primary btn-sm",
+            text: "🔗 Link kopieren",
+            onclick: function () {
+              if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(data.url).then(function () {
+                  API.toast("WLAN-Link kopiert", data.url);
+                });
+              }
+            }
+          })
+        ]);
+
+        API.openModal("Handy & Tablet per QR-Code verbinden", [
+          el("p", { class: "muted", style: "margin:0;text-align:center", text: "Halte die Kamera deines Handys oder Tablets im selben WLAN auf diesen QR-Code – kein Abtippen, keine Zusatz-App nötig." }),
+          qrWrap,
+          urlBox,
+          data.local_url ? el("div", { class: "soft", style: "text-align:center", text: "Kurzname im WLAN: " + data.local_url.split("/#")[0] }) : null,
+          actions
+        ]);
+      });
+    }
+
+    if ($("btnShowQrTop")) $("btnShowQrTop").onclick = openQrPairingModal;
+    if ($("btnShowQrSettings")) $("btnShowQrSettings").onclick = openQrPairingModal;
+
+    if ($("chkLanOnly")) {
+      $("chkLanOnly").onchange = function () {
+        saveSettings(
+          { network: { lan_only: this.checked } },
+          this.checked ? "Heimnetz-Schutz aktiv (nur gleiches WLAN/LAN)." : "Externer Tunnel-Zugriff erlaubt."
+        );
+      };
+    }
+
+    $("btnCopySyncLink").onclick = function () {
+      var shareUrl = window.location.origin + "/#" + API.key;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(shareUrl).then(function () {
+          API.toast("Zugangslink kopiert", "Auf Handy, Tablet oder PC im Browser öffnen.");
+        }).catch(function () { prompt("Zugangslink kopieren:", shareUrl); });
+      } else {
+        prompt("Zugangslink kopieren:", shareUrl);
+      }
+    };
+
+    $("btnInstallApp").onclick = function () {
+      if (!state.installPrompt) return;
+      state.installPrompt.prompt();
+      state.installPrompt.userChoice.then(function () {
+        state.installPrompt = null;
+        $("btnInstallApp").style.display = "none";
+      });
+    };
+
+    window.addEventListener("beforeinstallprompt", function (ev) {
+      ev.preventDefault();
+      state.installPrompt = ev;
+      $("btnInstallApp").style.display = "";
+    });
+
     // Touch & online/offline recovery
     ["click", "touchstart", "keydown"].forEach(function (evt) {
       document.addEventListener(evt, function () { state.lastTouch = Date.now(); }, { passive: true });
@@ -673,12 +775,76 @@
     window.addEventListener("resize", global.ZuhauseAmbient.moveRestClock);
   }
 
+  function updateSyncBadge(clients, live) {
+    var elSync = $("syncText");
+    if (!elSync) return;
+    if (!live) {
+      elSync.textContent = "Sync pausiert";
+      return;
+    }
+    var n = Math.max(1, Number(clients) || 1);
+    elSync.textContent = n === 1 ? "Live-Sync · 1 Gerät" : ("Live-Sync · " + n + " Geräte");
+  }
+
+  function connectLiveSync() {
+    if (!("EventSource" in global) || !API.key) return;
+    if (state.sse) {
+      try { state.sse.close(); } catch (e) {}
+    }
+    var deviceType = /Android|iPhone|iPad/i.test(navigator.userAgent || "") ? "Mobil" : "PC";
+    var url = "/api/events?key=" + encodeURIComponent(API.key) + "&device=" + encodeURIComponent(deviceType);
+    var es = new EventSource(url);
+    state.sse = es;
+
+    es.addEventListener("connected", function (ev) {
+      try {
+        var d = JSON.parse(ev.data || "{}");
+        if (d.instance_id && state.instanceId && d.instance_id !== state.instanceId) {
+          window.location.reload();
+          return;
+        }
+        if (d.instance_id) state.instanceId = d.instance_id;
+        updateSyncBadge(d.clients, true);
+      } catch (e) {}
+    });
+
+    es.addEventListener("presence", function (ev) {
+      try {
+        var d = JSON.parse(ev.data || "{}");
+        updateSyncBadge(d.clients, true);
+      } catch (e) {}
+    });
+
+    es.addEventListener("sync", function (ev) {
+      try {
+        var d = JSON.parse(ev.data || "{}");
+        updateSyncBadge(d.clients, true);
+        if (d.origin && d.origin === API.deviceId) return;
+        loadDashboard(true);
+      } catch (e) {
+        loadDashboard(true);
+      }
+    });
+
+    es.onerror = function () {
+      updateSyncBadge(1, false);
+    };
+  }
+
+  function registerServiceWorker() {
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch(function () {});
+    }
+  }
+
   // Boot
   global.ZuhauseAmbient.initStars();
   bindEvents();
   tick();
   loadDashboard(false);
   loadMedia();
+  connectLiveSync();
+  registerServiceWorker();
 
   setInterval(tick, 1000);
   setInterval(function () { loadDashboard(true); }, 60000);
