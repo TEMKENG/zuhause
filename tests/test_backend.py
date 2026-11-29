@@ -30,9 +30,12 @@ from backend.providers import (
     OpenMeteoWeatherProvider,
     round_coord,
 )
+from backend.lifecycle import ensure_single_instance, find_listening_pids_from_netstat
+from backend.qrcode_svg import generate_qr_matrix, render_qr_svg
 from backend.spacedesk import SPACEDESK_ANDROID_PACKAGE, get_spacedesk_status
 from backend.storage import Storage
-from server import AppContext, create_server
+from backend.sync import SyncBus
+from server import AppContext, create_server, is_local_lan_client
 
 
 SAMPLE_WEATHER = {
@@ -243,6 +246,96 @@ class TestZuhauseIntelligence(unittest.TestCase):
         self.assertEqual(down_status["state"], "unreachable")
         self.assertFalse(down_status["reachable"])
 
+    def test_lifecycle_netstat_parsing_and_takeover(self):
+        sample = """
+        Aktive Verbindungen
+          Proto  Lokale Adresse         Remoteadresse          Status           PID
+          TCP    0.0.0.0:8765           0.0.0.0:0              ABHÖREN          4242
+          TCP    127.0.0.1:8765         0.0.0.0:0              LISTENING        9999
+          TCP    0.0.0.0:87650          0.0.0.0:0              LISTENING        7777
+          TCP    192.168.0.15:8765      192.168.0.22:53210     HERGESTELLT      4242
+        """
+        pids = find_listening_pids_from_netstat(sample, 8765, exclude_pid=9999)
+        self.assertEqual(pids, [4242])
+
+        terminated = []
+        state = {"active": [4242]}
+
+        def fake_find(port, exclude_pid=None):
+            return list(state["active"])
+
+        def fake_kill(pid):
+            terminated.append(pid)
+            state["active"] = [p for p in state["active"] if p != pid]
+            return True
+
+        with tempfile.TemporaryDirectory() as tmp:
+            pid_file = pathlib.Path(tmp) / ".server.pid"
+            stopped = ensure_single_instance(
+                port=8765,
+                pid_file=pid_file,
+                find_pids_fn=fake_find,
+                terminate_fn=fake_kill,
+                log_fn=lambda msg: None,
+            )
+            self.assertEqual(stopped, [4242])
+            self.assertEqual(terminated, [4242])
+            self.assertTrue(pid_file.exists())
+
+    def test_sync_bus_realtime_pubsub_and_presence(self):
+        bus = SyncBus()
+        self.assertEqual(bus.client_count(), 0)
+        sub_tablet, q_tablet = bus.subscribe("Tablet")
+        sub_phone, q_phone = bus.subscribe("Smartphone")
+        self.assertEqual(bus.client_count(), 2)
+
+        # Drain presence notification on tablet when phone joined
+        presence = q_tablet.get_nowait()
+        self.assertEqual(presence["event"], "presence")
+        self.assertEqual(presence["data"]["clients"], 2)
+
+        # Phone mutates an item -> both subscribers receive immediate sync event
+        published = bus.publish("items", origin="dev_phone")
+        self.assertEqual(published["scope"], "items")
+        ev_tablet = q_tablet.get_nowait()
+        self.assertEqual(ev_tablet["event"], "sync")
+        self.assertEqual(ev_tablet["data"]["origin"], "dev_phone")
+        self.assertEqual(ev_tablet["data"]["version"], published["version"])
+
+        bus.unsubscribe(sub_phone)
+        self.assertEqual(bus.client_count(), 1)
+        bus.unsubscribe(sub_tablet)
+        self.assertEqual(bus.client_count(), 0)
+
+    def test_lan_only_guard(self):
+        self.assertTrue(is_local_lan_client("127.0.0.1"))
+        self.assertTrue(is_local_lan_client("192.168.0.15"))
+        self.assertTrue(is_local_lan_client("10.0.0.42"))
+        self.assertTrue(is_local_lan_client("172.16.5.9"))
+        # Public IPs, Tailscale CGNAT (100.64.0.0/10), and proxied requests must be blocked in LAN-only mode
+        self.assertFalse(is_local_lan_client("8.8.8.8"))
+        self.assertFalse(is_local_lan_client("100.118.76.36"))
+        self.assertFalse(is_local_lan_client("192.168.0.15", forwarded_for="203.0.113.5"))
+
+    def test_qr_code_svg_generation(self):
+        url = "http://192.168.1.10:8765/#example-dummy-test-key-1234567890"
+        matrix = generate_qr_matrix(url)
+        size = len(matrix)
+        self.assertEqual(size, len(matrix[0]))
+        self.assertGreaterEqual(size, 29)
+        # Verify ISO/IEC 18004 format info bits match at both top-left & bottom-left/top-right (L, Mask 0 = 0x77C4)
+        tl = [(8, 0), (8, 1), (8, 2), (8, 3), (8, 4), (8, 5), (8, 7), (8, 8), (7, 8), (5, 8), (4, 8), (3, 8), (2, 8), (1, 8), (0, 8)]
+        br = [(size - 1, 8), (size - 2, 8), (size - 3, 8), (size - 4, 8), (size - 5, 8), (size - 6, 8), (size - 7, 8),
+              (8, size - 8), (8, size - 7), (8, size - 6), (8, size - 5), (8, size - 4), (8, size - 3), (8, size - 2), (8, size - 1)]
+        f_tl = sum((1 << (14 - i)) for i, (r, c) in enumerate(tl) if matrix[r][c])
+        f_br = sum((1 << (14 - i)) for i, (r, c) in enumerate(br) if matrix[r][c])
+        self.assertEqual(f_tl, 0x77C4)
+        self.assertEqual(f_br, 0x77C4)
+        svg = render_qr_svg(url)
+        self.assertIn("<svg", svg)
+        self.assertIn("</svg>", svg)
+        self.assertIn("<rect", svg)
+
 
 class TestHttpServer(unittest.TestCase):
     def setUp(self):
@@ -288,6 +381,7 @@ class TestHttpServer(unittest.TestCase):
         # Valid dashboard snapshot
         code, snap = self._req("/api/dashboard")
         self.assertEqual(code, 200)
+        self.assertIn("instance_id", snap)
         self.assertIn("briefing", snap)
         self.assertIn("climate", snap)
         self.assertIn("spacedesk", snap)
@@ -302,10 +396,37 @@ class TestHttpServer(unittest.TestCase):
         self.assertEqual(code, 200)
         self.assertEqual(sensor["sensor"]["room"], "Bad")
 
-        # Full backup export
+        # Full backup export & local QR pairing endpoint
         code, backup = self._req("/api/backup")
         self.assertEqual(code, 200)
         self.assertEqual(len(backup["sensors"]), 1)
+
+        code, qr = self._req("/api/pairing/qr")
+        self.assertEqual(code, 200)
+        self.assertIn("<svg", qr["svg"])
+        self.assertIn("#test-secret-key", qr["url"])
+
+        # PWA manifest & Service Worker served from root
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        with opener.open(f"http://127.0.0.1:{self.port}/manifest.webmanifest", timeout=5) as resp:
+            self.assertEqual(resp.status, 200)
+            manifest = json.loads(resp.read().decode("utf-8"))
+            self.assertEqual(manifest["display"], "standalone")
+        with opener.open(f"http://127.0.0.1:{self.port}/sw.js", timeout=5) as resp:
+            self.assertEqual(resp.status, 200)
+            self.assertIn(b"CACHE_NAME", resp.read())
+
+        # Cross-device POST immediately increments sync version & broadcasts to subscribers
+        sub_id, q = self.ctx.sync_bus.subscribe("Tablet")
+        try:
+            code, res = self._req("/api/items", {"kind": "shop", "text": "Milch vom Handy"})
+            self.assertEqual(code, 200)
+            self.assertTrue(res["ok"])
+            evt = q.get(timeout=2)
+            self.assertEqual(evt["event"], "sync")
+            self.assertEqual(evt["data"]["scope"], "items")
+        finally:
+            self.ctx.sync_bus.unsubscribe(sub_id)
 
 
 if __name__ == "__main__":

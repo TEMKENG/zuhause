@@ -4,6 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#080c18">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Zuhause.">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="/static/icons/icon.svg">
+  <link rel="apple-touch-icon" href="/static/icons/icon.svg">
   <title>Zuhause. — Intelligentes Home-Cockpit</title>
   <link rel="stylesheet" href="/static/css/app.css">
 </head>
@@ -36,10 +42,13 @@
     <header class="topbar">
       <div class="status-cluster">
         <span class="pill" id="connPill"><span class="dot" id="connDot"></span><span id="connText">Verbinde …</span></span>
+        <span class="pill" id="syncPill" title="Echtzeit-Synchronisation zwischen PC, Tablet und Handy">⇄ <span id="syncText">Live-Sync</span></span>
         <span class="pill" id="ambientPill">✦ <span id="ambientModeLabel">Tages-Cockpit</span></span>
         <span class="pill" id="spacedeskTopPill"><span class="dot warn" id="sdDot"></span><span id="sdTopText">Zweitbildschirm</span></span>
       </div>
       <div class="topbar-actions">
+        <button class="btn-intel btn-sm" id="btnInstallApp" style="display:none">⬇ App installieren</button>
+        <button class="btn-ghost btn-sm" id="btnShowQrTop" title="Handy oder Tablet per QR-Code verbinden">⊞ QR-Code</button>
         <button class="btn-primary btn-sm" id="btnSpacedeskTop">🖥 Zweitbildschirm</button>
         <button class="btn-ghost btn-sm" id="btnThemeToggle" title="Hell- und Dunkelmodus wechseln">☀ / ☾</button>
         <button class="btn-ghost btn-sm" id="btnFullscreen">⛶ Vollbild</button>
@@ -413,17 +422,23 @@
             <button class="btn-primary" id="btnSaveAppearance">Darstellung speichern</button>
           </article>
 
-          <!-- Spacedesk & Backup -->
+          <!-- Spacedesk, Multi-Device Sync & Backup -->
           <article class="card span-6">
-            <div class="card-kicker">System &amp; Sicherung</div>
-            <h2>Zweitbildschirm &amp; Datensicherung</h2>
-            <p class="muted">Konfiguriere deinen gekoppelten Computer für spacedesk oder lade eine vollständige Sicherung aller Daten herunter.</p>
+            <div class="card-kicker">Heimnetz-Sync, Geräte &amp; Sicherung</div>
+            <h2>Handy, Tablet &amp; PC im selben WLAN verbinden</h2>
+            <p class="muted">Zuhause. ist für dein privates Heimnetz gedacht: Alle Geräte im selben WLAN synchronisieren in Echtzeit – ohne zusätzliche App (wie Tailscale) auf Handy oder Tablet.</p>
+            <div class="switch-row">
+              <span>Nur Geräte im selben WLAN/Heimnetz erlauben (empfohlen)</span>
+              <input type="checkbox" id="chkLanOnly" style="width:24px;height:24px">
+            </div>
             <div class="chip-row">
+              <button class="btn-primary" id="btnShowQrSettings">⊞ QR-Code anzeigen (scannen)</button>
+              <button class="btn-ghost" id="btnCopySyncLink">🔗 WLAN-Link kopieren</button>
               <button class="btn-intel" id="btnSettingsSpacedesk">🖥 spacedesk konfigurieren</button>
               <button class="btn" id="btnExportBackup">↓ Vollständige Sicherung (JSON)</button>
               <button class="btn-ghost" id="btnWakeLock">⚡ Display wach halten</button>
             </div>
-            <p class="soft">Alle Daten liegen lokal in <code>family.sqlite</code> auf deinem PC. Bei vorübergehendem Internetausfall zeigt Zuhause. automatisch zwischengespeicherte Wetter- und Gebetsdaten an.</p>
+            <p class="soft">Scanne den QR-Code einfach mit der Kamera von Handy oder Tablet im selben WLAN – kein Abtippen langer Adressen, keine Zusatz-App nötig.</p>
           </article>
         </div>
       </section>

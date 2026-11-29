@@ -8,12 +8,16 @@ spacedesk TCP 28252 status probe).
 from __future__ import annotations
 
 import datetime
+import ipaddress
 import json
 import mimetypes
+import os
 import pathlib
+import queue
 import secrets
+import socket
 import urllib.parse
-from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from http.server import BaseHTTPRequestHandler
 from typing import Any, Callable, Dict, Optional
 
 from backend.intelligence import (
@@ -24,6 +28,7 @@ from backend.intelligence import (
     enrich_memories,
     evaluate_routines,
 )
+from backend.lifecycle import ZuhauseHTTPServer, ensure_single_instance
 from backend.providers import (
     PRAYER_METHODS,
     PRAYER_SCHOOLS,
@@ -35,12 +40,39 @@ from backend.providers import (
     PrayerProvider,
     WeatherProvider,
 )
-from backend.spacedesk import discover_local_ipv4_addresses, get_spacedesk_status, tcp_probe
+from backend.qrcode_svg import render_qr_svg
+from backend.spacedesk import (
+    discover_local_ipv4_addresses,
+    get_spacedesk_status,
+    tcp_probe,
+)
 from backend.storage import Storage, utc_now_iso
+from backend.sync import SyncBus
 
 
 ROOT = pathlib.Path(__file__).resolve().parent
 MEDIA_EXTENSIONS = {".mp3", ".m4a", ".mp4", ".webm", ".pdf", ".jpg", ".jpeg", ".png", ".webp"}
+CGNAT_NET = ipaddress.ip_network("100.64.0.0/10")
+
+
+def is_local_lan_client(client_ip: str, forwarded_for: str = "") -> bool:
+    """Return True only for direct local/private LAN or loopback addresses.
+
+    Rejects public internet IPs, reverse-proxy forwarded clients, and
+    Carrier-Grade NAT / VPN overlay ranges (e.g. Tailscale 100.64.0.0/10)
+    when strict same-WLAN/LAN mode is active.
+    """
+    if forwarded_for.strip():
+        return False
+    try:
+        addr = ipaddress.ip_address(str(client_ip).strip())
+    except ValueError:
+        return False
+    if addr.is_loopback:
+        return True
+    if isinstance(addr, ipaddress.IPv4Address) and addr in CGNAT_NET:
+        return False
+    return bool(addr.is_private)
 
 
 class AppContext:
@@ -57,11 +89,18 @@ class AppContext:
         spacedesk_probe: Callable[[str, int, float], Dict[str, Any]] = tcp_probe,
     ):
         self.root = pathlib.Path(root)
-        self.db_path = pathlib.Path(db_path) if db_path else self.root / "family.sqlite"
+        data_dir_env = os.environ.get("ZUHAUSE_DATA_DIR", "").strip()
+        data_dir = pathlib.Path(data_dir_env) if data_dir_env else self.root
+        data_dir.mkdir(parents=True, exist_ok=True)
+        self.db_path = pathlib.Path(db_path) if db_path else data_dir / "family.sqlite"
+
+        env_token = os.environ.get("ZUHAUSE_ACCESS_KEY", "").strip()
         if token is not None:
             self.token = token
+        elif env_token:
+            self.token = env_token
         else:
-            token_file = self.root / "access.key"
+            token_file = data_dir / "access.key"
             if not token_file.exists():
                 token_file.write_text(secrets.token_urlsafe(24), encoding="utf-8")
             self.token = token_file.read_text(encoding="utf-8").strip()
@@ -72,6 +111,8 @@ class AppContext:
         self.prayer_provider = prayer_provider or AlAdhanPrayerProvider(fetcher)
         self.geocoding_provider = geocoding_provider or OpenMeteoGeocodingProvider(fetcher)
         self.spacedesk_probe = spacedesk_probe
+        self.instance_id = secrets.token_hex(6)
+        self.sync_bus = SyncBus()
 
     def get_weather_safe(self, settings: Dict[str, Any]) -> Dict[str, Any]:
         loc = settings["location"]
@@ -144,6 +185,11 @@ class AppContext:
         spacedesk = get_spacedesk_status(settings["spacedesk"], probe_fn=self.spacedesk_probe)
 
         return {
+            "instance_id": self.instance_id,
+            "sync": {
+                "version": self.sync_bus.version,
+                "clients": self.sync_bus.client_count(),
+            },
             "server_time": now.replace(microsecond=0).isoformat(),
             "settings": settings,
             "meta": {
@@ -198,6 +244,18 @@ def make_handler(ctx: AppContext):
             candidate = self.headers.get("X-Family-Key", q.get("key", [""])[0])
             return secrets.compare_digest(str(candidate), ctx.token)
 
+        def lan_allowed(self) -> bool:
+            env_override = os.environ.get("ZUHAUSE_LAN_ONLY", "").strip().lower()
+            if env_override in ("0", "false", "no"):
+                return True
+            settings = ctx.storage.get_settings()
+            lan_only = bool((settings.get("network") or {}).get("lan_only", True))
+            if not lan_only:
+                return True
+            client_ip = self.client_address[0] if self.client_address else ""
+            forwarded = self.headers.get("X-Forwarded-For", "") or self.headers.get("CF-Connecting-IP", "")
+            return is_local_lan_client(client_ip, forwarded)
+
         def serve_safe_file(self, base_dir: pathlib.Path, rel_path: str) -> None:
             clean_rel = urllib.parse.unquote(rel_path).lstrip("/\\")
             target = (base_dir / clean_rel).resolve()
@@ -216,20 +274,40 @@ def make_handler(ctx: AppContext):
             self.send_payload(target.read_bytes(), 200, mime)
 
         def do_GET(self) -> None:
+            if not self.lan_allowed():
+                return self.send_payload(
+                    {"error": "Zugriff nur für Geräte im selben Heimnetz (WLAN/LAN) erlaubt."},
+                    403,
+                )
             parsed = urllib.parse.urlsplit(self.path)
             path = parsed.path
             query = urllib.parse.parse_qs(parsed.query)
 
-            # Public shell & static assets (no sensitive user data)
+            # Public shell, PWA manifest, service worker & static assets (no sensitive user data)
             if path == "/" or path == "/index.html":
                 return self.send_payload((ctx.root / "index.html").read_bytes(), 200, "text/html; charset=utf-8")
+            if path == "/manifest.webmanifest":
+                return self.serve_safe_file(ctx.root / "static", "manifest.webmanifest")
+            if path == "/sw.js":
+                return self.serve_safe_file(ctx.root / "static", "sw.js")
             if path.startswith("/static/"):
                 return self.serve_safe_file(ctx.root / "static", path[len("/static/"):])
             if path == "/api/health":
-                return self.send_payload({"ok": True, "time": utc_now_iso()})
+                return self.send_payload(
+                    {
+                        "ok": True,
+                        "instance_id": ctx.instance_id,
+                        "sync_version": ctx.sync_bus.version,
+                        "clients": ctx.sync_bus.client_count(),
+                        "time": utc_now_iso(),
+                    }
+                )
 
             if not self.authorized():
                 return self.send_payload({"error": "Zugangsschlüssel fehlt oder ungültig"}, 403)
+
+            if path == "/api/events":
+                return self.handle_sse(query)
 
             if path == "/api/dashboard":
                 return self.send_payload(ctx.build_dashboard_snapshot())
@@ -255,6 +333,22 @@ def make_handler(ctx: AppContext):
 
             if path == "/api/backup":
                 return self.send_payload(ctx.storage.export_backup())
+
+            if path == "/api/pairing/qr":
+                host_hdr = self.headers.get("Host", "")
+                port_part = host_hdr.split(":")[1] if ":" in host_hdr else str(os.environ.get("PORT", os.environ.get("ZUHAUSE_PORT", "8765")))
+                ips = [ip for ip in discover_local_ipv4_addresses() if not ip.startswith("100.")]
+                primary_ip = ips[0] if ips else "127.0.0.1"
+                wlan_url = f"http://{primary_ip}:{port_part}/#{ctx.token}"
+                local_name = f"http://{socket.gethostname().lower()}.local:{port_part}/#{ctx.token}"
+                return self.send_payload(
+                    {
+                        "url": wlan_url,
+                        "local_url": local_name,
+                        "all_urls": [f"http://{ip}:{port_part}/#{ctx.token}" for ip in ips],
+                        "svg": render_qr_svg(wlan_url),
+                    }
+                )
 
             if path == "/api/media":
                 media_dir = ctx.root / "media"
@@ -296,7 +390,46 @@ def make_handler(ctx: AppContext):
 
             return self.send_payload({"error": "Endpunkt nicht gefunden"}, 404)
 
+        def handle_sse(self, query: Dict[str, Any]) -> None:
+            device = query.get("device", ["Gerät"])[0]
+            sub_id, q = ctx.sync_bus.subscribe(device)
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+            self.send_header("Cache-Control", "no-cache, no-transform")
+            self.send_header("Connection", "keep-alive")
+            self.send_header("X-Accel-Buffering", "no")
+            self.end_headers()
+            try:
+                hello = SyncBus.format_sse(
+                    "connected",
+                    {
+                        "instance_id": ctx.instance_id,
+                        "version": ctx.sync_bus.version,
+                        "clients": ctx.sync_bus.client_count(),
+                    },
+                )
+                self.wfile.write(hello)
+                self.wfile.flush()
+                while True:
+                    try:
+                        msg = q.get(timeout=25.0)
+                        frame = SyncBus.format_sse(msg["event"], msg["data"])
+                        self.wfile.write(frame)
+                        self.wfile.flush()
+                    except queue.Empty:
+                        self.wfile.write(b": ping\n\n")
+                        self.wfile.flush()
+            except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError, OSError):
+                pass
+            finally:
+                ctx.sync_bus.unsubscribe(sub_id)
+
         def do_POST(self) -> None:
+            if not self.lan_allowed():
+                return self.send_payload(
+                    {"error": "Zugriff nur für Geräte im selben Heimnetz (WLAN/LAN) erlaubt."},
+                    403,
+                )
             parsed = urllib.parse.urlsplit(self.path)
             path = parsed.path
 
@@ -311,6 +444,7 @@ def make_handler(ctx: AppContext):
                 return self.send_payload({"error": "Ungültiges JSON"}, 400)
 
             try:
+                origin = self.headers.get("X-Device-Id", "")
                 if path == "/api/items":
                     action = body.get("action")
                     if action == "delete":
@@ -323,10 +457,12 @@ def make_handler(ctx: AppContext):
                             str(body.get("text", "")),
                             str(body.get("detail", "")),
                         )
+                    ctx.sync_bus.publish("items", origin=origin)
                     return self.send_payload({"ok": True})
 
                 if path == "/api/settings":
                     updated = ctx.storage.update_settings(body)
+                    ctx.sync_bus.publish("settings", origin=origin)
                     return self.send_payload({"ok": True, "settings": updated})
 
                 if path == "/api/spacedesk/config":
@@ -348,36 +484,45 @@ def make_handler(ctx: AppContext):
                     }
                     updated = ctx.storage.update_settings(patch)
                     status = get_spacedesk_status(updated["spacedesk"], probe_fn=ctx.spacedesk_probe)
+                    ctx.sync_bus.publish("spacedesk", origin=origin)
                     return self.send_payload({"ok": True, "spacedesk": status})
 
                 if path == "/api/memories":
                     action = body.get("action", "save")
                     if action == "delete":
                         ctx.storage.delete_memory(int(body["id"]))
+                        ctx.sync_bus.publish("memories", origin=origin)
                         return self.send_payload({"ok": True})
                     if action == "complete":
                         item = ctx.storage.complete_memory(int(body["id"]), str(body.get("note", "")))
+                        ctx.sync_bus.publish("memories", origin=origin)
                         return self.send_payload({"ok": True, "memory": item})
                     item = ctx.storage.save_memory(body)
+                    ctx.sync_bus.publish("memories", origin=origin)
                     return self.send_payload({"ok": True, "memory": item})
 
                 if path == "/api/routines":
                     action = body.get("action", "save")
                     if action == "delete":
                         ctx.storage.delete_routine(int(body["id"]))
+                        ctx.sync_bus.publish("routines", origin=origin)
                         return self.send_payload({"ok": True})
                     if action == "toggle":
                         ctx.storage.toggle_routine(int(body["id"]))
+                        ctx.sync_bus.publish("routines", origin=origin)
                         return self.send_payload({"ok": True})
                     item = ctx.storage.save_routine(body)
+                    ctx.sync_bus.publish("routines", origin=origin)
                     return self.send_payload({"ok": True, "routine": item})
 
                 if path in ("/api/sensors", "/api/sensors/reading"):
                     action = body.get("action", "upsert")
                     if action == "delete":
                         ctx.storage.delete_sensor(str(body["id"]))
+                        ctx.sync_bus.publish("sensors", origin=origin)
                         return self.send_payload({"ok": True})
                     sensor = ctx.storage.upsert_sensor_reading(body)
+                    ctx.sync_bus.publish("sensors", origin=origin)
                     return self.send_payload({"ok": True, "sensor": sensor})
 
                 return self.send_payload({"error": "Endpunkt nicht gefunden"}, 404)
@@ -387,15 +532,28 @@ def make_handler(ctx: AppContext):
     return ZuhauseHandler
 
 
-def create_server(host: str = "0.0.0.0", port: int = 8765, ctx: Optional[AppContext] = None) -> ThreadingHTTPServer:
+def create_server(host: str = "0.0.0.0", port: int = 8765, ctx: Optional[AppContext] = None) -> ZuhauseHTTPServer:
     context = ctx or AppContext()
-    return ThreadingHTTPServer((host, port), make_handler(context))
+    return ZuhauseHTTPServer((host, port), make_handler(context))
 
 
 if __name__ == "__main__":
+    host = os.environ.get("ZUHAUSE_HOST", "0.0.0.0")
+    port = int(os.environ.get("PORT", os.environ.get("ZUHAUSE_PORT", "8765")))
+    single_inst = os.environ.get("ZUHAUSE_SINGLE_INSTANCE", "1" if os.name == "nt" else "0")
+    if single_inst.lower() in ("1", "true", "yes"):
+        ensure_single_instance(port=port, pid_file=ROOT / ".server.pid")
     ctx = AppContext()
-    ips = discover_local_ipv4_addresses()
-    print(f"Zuhause. Lokal:  http://127.0.0.1:8765/#{ctx.token}", flush=True)
+    ips = [ip for ip in discover_local_ipv4_addresses() if not ip.startswith("100.")]
+    print(f"Zuhause. Lokal:     http://127.0.0.1:{port}/#{ctx.token}", flush=True)
     for ip in ips:
-        print(f"Zuhause. Tablet: http://{ip}:8765/#{ctx.token}", flush=True)
-    create_server("0.0.0.0", 8765, ctx).serve_forever()
+        print(f"Zuhause. WLAN:      http://{ip}:{port}/#{ctx.token}", flush=True)
+    print(f"Zuhause. Kurzname:  http://{socket.gethostname().lower()}.local:{port}/#{ctx.token}", flush=True)
+    print("Tipp: Für Handy/Tablet einfach in Zuhause. auf 'QR-Code' klicken & abfotografieren.", flush=True)
+    server = create_server(host, port, ctx)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        print("Zuhause. Server wird beendet …", flush=True)
+    finally:
+        server.server_close()

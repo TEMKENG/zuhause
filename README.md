@@ -1,48 +1,65 @@
-# Zuhause. — Intelligentes Home-Dashboard für Tablets
+# Zuhause. — Intelligentes Smart-Home-Dashboard für Tablets
 
-Modernes, lokales Smart-Home-Cockpit für Tablets (z. B. Samsung Galaxy Tab A, Android 10) ohne externe Build- oder Python-Paketabhängigkeiten.
+**Zuhause.** ist ein lokales, datensparsames Smart-Home-Cockpit für Tablets (z. B. Samsung Galaxy Tab A / Android 10 und moderne Browser). Es verbindet standortbasierte Wetter- und Gebetszeiten, ein intelligentes Tagesbriefing, Raumklima- und Lüftungsempfehlungen, automatisierte Home-Routinen, Ambient-Anpassung, Digital Home Memory sowie eine Ein-Klick-Zweitbildschirm-Integration über **spacedesk** – ganz ohne externe Python- oder Build-Abhängigkeiten.
 
-## Starten
+![Zuhause. Cockpit im Dunkelmodus](./docs/images/cockpit-dark.png)
 
-Python 3 ist erforderlich; es werden ausschließlich Bibliotheken der Python-Standardbibliothek verwendet.
+---
 
-```powershell
-python server.py
-```
+## Dokumentation
 
-Alternativ `Starten.cmd` doppelklicken. Der Server gibt sowohl die lokale Adresse als auch die erkannten LAN-Adressen für das Tablet inklusive Zugangsschlüssel (`#...`) aus (Port `8765`).
+Die Dokumentation ist klar nach Zielgruppen und Themen getrennt:
 
-## Funktionsumfang
+| Dokument | Zielgruppe | Inhalte |
+| --- | --- | --- |
+| **[Benutzerhandbuch (`docs/USER_GUIDE.md`)](./docs/USER_GUIDE.md)** | Endanwender & Haushalt | Schnellstart, Tablet-Einrichtung, Standort & Gebetszeiten, spacedesk-Kopplung, alle 5 Features mit aktuellen Screenshots, Offline-Modus & Fehlerbehebung |
+| **[Architektur & Datenworkflows (`docs/ARCHITECTURE.md`)](./docs/ARCHITECTURE.md)** | Architekten & Entwickler | Schichtenarchitektur, Mermaid-System- & Sequenzdiagramme, Offline-Caching, Datenschutz-Pipeline, Klima-Logik, spacedesk-Protokoll & SQLite-ER-Modell |
+| **[Entwicklerhandbuch (`docs/DEVELOPER_GUIDE.md`)](./docs/DEVELOPER_GUIDE.md)** | Entwickler & Maintainer | Projektstruktur, vollständige REST-API-Referenz, Sensor-Webhook-Beispiele, Erweiterung von Providern & Routinen, Sicherheitskonzept & Testausführung |
+| **[Web-Sync & Deployment (`docs/WEB_SYNC_DEPLOYMENT.md`)](./docs/WEB_SYNC_DEPLOYMENT.md)** | Multi-Geräte-Betrieb | Heimnetz-Echtzeit-Sync (SSE) zwischen PC, Tablet & Smartphone, lokaler QR-Code-Zugang, Heimnetz-Schutz & PWA-Installation |
 
-- **Standortbasierte Daten (Open-Meteo & AlAdhan)**:
-  - Automatische Standorterkennung per Browser-Geolocation (mit Freigabeabfrage) sowie manuelle Ortsuche.
-  - Datenschutz: Koordinaten werden vor externen Abfragen auf ca. 1 km gerundet.
-  - Aktuelles Wetter, 12-Stunden-Verlauf und 5-Tage-Vorhersage.
-  - Fünf tägliche Gebetszeiten, Sonnenauf- und Sonnenuntergang, Live-Countdown, wählbare Berechnungsmethoden (MWL, Diyanet, ISNA, Umm Al-Qura, Ägypten, Karachi, UOIF), Madhhab-Auswahl (Standard / Hanafi) sowie optionale Benachrichtigungen.
-- **Zweitbildschirm mit spacedesk**:
-  - Ein-Klick-Start über die offizielle Android-App (`ph.spacedesk.beta` via `intent://`) oder den offiziellen spacedesk HTML5 Viewer (`http://viewer.spacedesk.net/`).
-  - Live-Erreichbarkeitsprüfung auf dem offiziellen spacedesk-Port TCP `28252`, Speicherung der PC-Adresse, automatische Wiederverbindung und Einrichtungshinweise.
-- **Feature 1 – Intelligent Daily Briefing**: Automatische Tageszusammenfassung aus Wetter, Gebetszeiten, Sonnenzeiten, Terminen und fälligen Wartungen.
-- **Feature 2 – Smart Climate & Ventilation Assistant**: Lüftungs- und Beschattungsempfehlungen auf Basis realer Wetterdaten (inkl. Taupunkt & absoluter Luftfeuchtigkeit) sowie optionaler echter Innensensoren (`POST /api/sensors/reading`). Ohne Sensoren werden keine Innenwerte erfunden.
-- **Feature 3 – Intelligent Home Routines**: Konfigurierbare Routinen für Zeitfenster, Gebetszeiten, Sonnenauf-/untergang und Wetterbedingungen.
-- **Feature 4 – Ambient Home Intelligence**: Kontextabhängige Anpassung (Morgen, Tag, Abend, Nacht-Ambient), Hell-/Dunkelmodus, Display-Dimmung, Wake-Lock-Unterstützung und ruhiger Nacht-Ruhemodus mit schwebender Uhr und Pinnwand-Zitaten.
-- **Feature 5 – Digital Home Memory**: Wiederkehrende Wartungen, Filterwechsel, Haushaltsaufgaben und Ablaufdaten inklusive vollständiger Erledigungs-Historie.
-- **Offline-Fallback & Datensicherung**: Persistenter SQLite- und Browser-Zwischenspeicher hält Wetter- und Gebetsdaten bei temporären Verbindungsabbrüchen verfügbar. Vollständiger JSON-Export unter *Einrichten*.
+---
 
-## Projektstruktur
+## Voraussetzungen — Was muss vorher installiert sein?
 
-- `server.py`: HTTP-Server und REST-API (Port `8765`, geschützt über `access.key`)
-- `backend/storage.py`: SQLite-Persistenz (`family.sqlite`, abwärtskompatibel zur bestehenden `items`-Tabelle)
-- `backend/providers.py`: Austauschbare Provider für Wetter, Gebetszeiten und Geocoding inkl. Offline-Cache
-- `backend/spacedesk.py`: Offizielle spacedesk-Statusprüfung (TCP `28252`) und Startziele
-- `backend/intelligence.py`: Testbare Geschäftslogik aller fünf intelligenten Features
-- `index.html`, `static/css/app.css`, `static/js/*.js`: Modulare Tablet-Oberfläche
-- `tests/`: Automatisierte Backend- (`test_backend.py`) und Frontend-Tests (`test_frontend.cjs`, `test_quotes.cjs`)
+`Zuhause.` ist bewusst als **privates Heimnetz-Dashboard für dein eigenes WLAN** konzipiert (gemeinsame Haushalts-Datenbank `family.sqlite`, kein öffentliches Teilen im Internet). **Auf Handy und Tablet muss keine zusätzliche App (wie Tailscale oder VPN) installiert werden.**
+
+| Gerät | Erforderlich | Optional (nur für Zusatzfunktionen) |
+| --- | --- | --- |
+| **Windows-PC (Host)** | **Python 3** (Standardbibliothek, keine `pip`-Pakete nötig) + einmalige Windows-Firewall-Freigabe für TCP-Port `8765` (privates Netzwerk) | *spacedesk Driver Console* (nur für Zweitbildschirm) |
+| **Tablet & Smartphone** | **Nichts installieren** — nur ein normaler Browser (Chrome / Safari) im **selben WLAN** | *spacedesk Viewer App* (nur für Zweitbildschirm auf dem Tablet) |
+| **Entwicklung / Tests** | Python 3 + optional **Node.js 18+** (nur zum Ausführen der JS-Tests) | Docker (nur für optionales Container-Deployment) |
+
+---
+
+## Schnellstart (Heimnetz / gleiches WLAN)
+
+1. **Einmalig Windows-Firewall für das private WLAN freigeben** (PowerShell als Administrator):
+   ```powershell
+   New-NetFirewallRule -DisplayName "Zuhause Dashboard" -Direction Inbound -Protocol TCP -LocalPort 8765 -Action Allow -Profile Private
+   ```
+2. **Server starten:** `Starten.cmd` doppelklicken oder `python server.py` ausführen.
+3. **Auf Handy & Tablet öffnen:** Die angezeigte `Zuhause. WLAN`-Adresse (z. B. `http://192.168.0.15:8765/#<SCHLÜSSEL>`) im Browser öffnen — alle Geräte im selben WLAN synchronisieren sofort in Echtzeit.
+
+> **Heimnetz-Schutz (Standard aktiv):** Unter **⚙ Einrichten → Nur Geräte im selben WLAN/Heimnetz erlauben** stellt `Zuhause.` sicher, dass ausschließlich Geräte aus dem eigenen privaten WLAN/LAN zugreifen können.
+
+---
+
+## Funktionsübersicht
+
+- **Standort, Wetter & Gebetszeiten:** Automatische Standorterkennung oder manuelle Ortsuche (Open-Meteo), 12h-/5-Tage-Vorhersage, 5 tägliche Gebetszeiten inkl. Sonnenauf-/untergang, Live-Countdown, 7 Berechnungsmethoden, Madhhab-Wahl (Standard / Hanafi) und optionale Benachrichtigungen (AlAdhan).
+- **Zweitbildschirm (spacedesk):** Ein-Klick-Start der offiziellen spacedesk Android-App (`ph.spacedesk.beta`) oder des HTML5 Viewers, Live-Statusprüfung über TCP-Port `28252`, gespeicherte PC-Kopplung und automatische Wiederverbindung.
+- **Intelligent Daily Briefing:** Automatische Tageszusammenfassung aus Wetter, Gebeten, Terminen und fälligen Wartungen.
+- **Smart Climate & Ventilation Assistant:** Lüftungs-, Beschattungs- und Kondensationsanalyse auf Basis realer Wetterdaten und optionaler echter Innensensoren (`POST /api/sensors/reading`).
+- **Intelligent Home Routines:** Konfigurierbare Abläufe für Zeitfenster, Gebetszeiten, Sonnenauf-/-untergang und Wetter.
+- **Ambient Home Intelligence:** Kontextabhängige Anpassung (*Morgen*, *Tag*, *Abend*, *Nacht*), Hell-/Dunkelmodus, Display-Dimmung und ruhiger Ambient-Ruhemodus.
+- **Digital Home Memory:** Wiederkehrende Wartungen, Filterwechsel und Ablaufdaten mit Ein-Klick-Erledigung und vollständiger Historie.
+
+---
 
 ## Tests ausführen
 
 ```powershell
-python -m py_compile server.py backend/storage.py backend/providers.py backend/spacedesk.py backend/intelligence.py
+python -m py_compile server.py backend/storage.py backend/providers.py backend/spacedesk.py backend/intelligence.py backend/lifecycle.py backend/sync.py backend/qrcode_svg.py
 python -m unittest discover -s tests -v
 node tests/test_quotes.cjs
 node tests/test_frontend.cjs
