@@ -39,9 +39,6 @@ DEFAULT_SETTINGS: Dict[str, Any] = {
         "auto_reconnect": True,
         "paired_at": None,
     },
-    "network": {
-        "lan_only": True,
-    },
     "appearance": {
         "theme": "dark",
         "ambient_auto": True,
@@ -71,7 +68,7 @@ DEFAULT_ROUTINES: List[Dict[str, Any]] = [
         "trigger_type": "time",
         "trigger_config": {"start": "06:00", "end": "10:30"},
         "action_type": "show_briefing",
-        "action_config": {"message": "Guten Morgen - dein Tagesbriefing ist bereit."},
+        "action_config": {"message": "Guten Morgen – dein Tagesbriefing ist bereit."},
         "enabled": 1,
     },
     {
@@ -98,7 +95,7 @@ DEFAULT_ROUTINES: List[Dict[str, Any]] = [
         "trigger_type": "weather_rain",
         "trigger_config": {"threshold_percent": 60, "horizon_hours": 3},
         "action_type": "notify",
-        "action_config": {"message": "Regen angekündigt - Fenster prüfen oder Schirm einplanen."},
+        "action_config": {"message": "Regen angekündigt – Fenster prüfen oder Schirm einplanen."},
         "enabled": 1,
     },
     {
