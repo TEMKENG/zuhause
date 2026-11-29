@@ -40,7 +40,7 @@ Die Dokumentation ist klar nach Zielgruppen und Themen getrennt:
 2. **Server starten:** `Starten.cmd` doppelklicken oder `python server.py` ausführen.
 3. **Auf Handy & Tablet öffnen:** Die angezeigte `Zuhause. WLAN`-Adresse (z. B. `http://192.168.0.15:8765/#<SCHLÜSSEL>`) im Browser öffnen — alle Geräte im selben WLAN synchronisieren sofort in Echtzeit.
 
-Auf einem Windows-PC mit Python genügt `Starten.cmd`. Docker ist praktisch, wenn du den Server später auf einem anderen Rechner oder NAS mit derselben Laufzeitumgebung betreiben möchtest. Mehr dazu in der [Anleitung zum Serverbetrieb](docs/WEB_SYNC_DEPLOYMENT.md#direktstart-oder-docker).
+Auf einem Windows-PC mit Python genügt `Starten.cmd`. Wenn du deinen Laptop regelmäßig mitnimmst, kann ein alter PC als Server im Heimnetz bleiben. Dort kannst du Zuhause. direkt oder mit Docker betreiben. Mehr dazu in der [Anleitung zum Serverbetrieb](docs/WEB_SYNC_DEPLOYMENT.md#direktstart-oder-docker).
 
 > **Heimnetz-Schutz (Standard aktiv):** Unter **⚙ Einrichten → Nur Geräte im selben WLAN/Heimnetz erlauben** stellt `Zuhause.` sicher, dass ausschließlich Geräte aus dem eigenen privaten WLAN/LAN zugreifen können.
 

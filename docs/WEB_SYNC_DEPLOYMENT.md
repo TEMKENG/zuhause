@@ -46,6 +46,14 @@
 
 Die Gesichtserkennung läuft bei beiden Startarten im Browser des Tablets. Für die Frontkamera braucht das Tablet in beiden Fällen eine HTTPS-Adresse mit einem vertrauenswürdigen Zertifikat.
 
+### Einen alten PC als Heimserver nutzen
+
+Wenn du deinen Laptop mit zur Arbeit nimmst, kann Zuhause. auf einem alten PC im Heimnetz weiterlaufen. Der alte PC muss eingeschaltet, mit dem Heimnetz verbunden und für das Tablet erreichbar bleiben. Deaktiviere am Netzteil den automatischen Energiesparmodus des PCs, wenn das Dashboard durchgehend verfügbar sein soll. Der Bildschirm des PCs kann sich dabei ausschalten.
+
+- **Startart:** Ist Python schon auf dem alten Windows-PC installiert, reicht der Direktstart. Mit Docker kannst du dieselbe Serverumgebung wie beim Testbetrieb verwenden. Für einen automatischen Neustart des Containers kannst du `--restart unless-stopped` setzen. Die Docker-Engine selbst muss nach einem Neustart ebenfalls anlaufen.
+- **Daten übernehmen:** Beende Zuhause. auf dem bisherigen Rechner und kopiere `family.sqlite` und `access.key` in das Datenverzeichnis des neuen Servers. Bei Docker ist das das dauerhaft eingebundene Verzeichnis unter `/data`. Kopiere bei Bedarf auch den Ordner `media`.
+- **Tablet verbinden:** Gib dem alten PC eine feste LAN-Adresse, etwa über eine Reservierung im Router. Für die Kamera muss das HTTPS-Zertifikat zur Adresse passen. Wenn sich die Adresse, der Port oder das Protokoll ändert, müssen Bewohner ihre lokal gespeicherten Profile am Tablet neu anlegen.
+
 ## 4. HTTPS für die Tablet-Kamera
 
 Für die Begrüßung braucht der Browser eine HTTPS-Adresse mit einem Zertifikat, dem das Tablet vertraut. Der Python-Server kann TLS direkt übernehmen und bleibt im Heimnetz. Auf dem Tablet genügt der normale Browser.
