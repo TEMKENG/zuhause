@@ -48,11 +48,17 @@ Die Gesichtserkennung läuft bei beiden Startarten im Browser des Tablets. Für 
 
 ### Einen alten PC als Heimserver nutzen
 
-Wenn du deinen Laptop mit zur Arbeit nimmst, kann Zuhause. auf einem alten PC im Heimnetz weiterlaufen. Der alte PC muss eingeschaltet, mit dem Heimnetz verbunden und für das Tablet erreichbar bleiben. Deaktiviere am Netzteil den automatischen Energiesparmodus des PCs, wenn das Dashboard durchgehend verfügbar sein soll. Der Bildschirm des PCs kann sich dabei ausschalten.
+Wenn dein Hauptrechner häufig ausgeschaltet oder unterwegs ist, kann Zuhause. auf einem alten PC im Heimnetz weiterlaufen. Dieser PC muss eingeschaltet, mit dem Heimnetz verbunden und für das Tablet erreichbar bleiben. Wenn das Dashboard durchgehend verfügbar sein soll, stelle ein, dass der PC am Netzteil nicht automatisch in den Ruhezustand wechselt. Sein Bildschirm kann sich dabei ausschalten.
 
 - **Startart:** Ist Python schon auf dem alten Windows-PC installiert, reicht der Direktstart. Mit Docker kannst du dieselbe Serverumgebung wie beim Testbetrieb verwenden. Für einen automatischen Neustart des Containers kannst du `--restart unless-stopped` setzen. Die Docker-Engine selbst muss nach einem Neustart ebenfalls anlaufen.
 - **Daten übernehmen:** Beende Zuhause. auf dem bisherigen Rechner und kopiere `family.sqlite` und `access.key` in das Datenverzeichnis des neuen Servers. Bei Docker ist das das dauerhaft eingebundene Verzeichnis unter `/data`. Kopiere bei Bedarf auch den Ordner `media`.
 - **Tablet verbinden:** Gib dem alten PC eine feste LAN-Adresse, etwa über eine Reservierung im Router. Für die Kamera muss das HTTPS-Zertifikat zur Adresse passen. Wenn sich die Adresse, der Port oder das Protokoll ändert, müssen Bewohner ihre lokal gespeicherten Profile am Tablet neu anlegen.
+
+#### Kurzcheck nach der Einrichtung
+
+- [ ] Der Heimserver bleibt eingeschaltet und mit dem Heimnetz verbunden.
+- [ ] Das Tablet öffnet Zuhause. auch dann, wenn der Hauptrechner ausgeschaltet ist. Eine Liste lässt sich öffnen und aktualisieren.
+- [ ] Falls ihr die persönliche Begrüßung nutzt, öffnet das Tablet die HTTPS-Adresse und der Test unter **Einrichten → Bewohner & persönliche Begrüßung** funktioniert.
 
 ## 4. HTTPS für die Tablet-Kamera
 

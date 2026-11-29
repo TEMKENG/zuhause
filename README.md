@@ -1,6 +1,8 @@
-# Zuhause. — Intelligentes Smart-Home-Dashboard für Tablets
+# Zuhause. — Ein Haushaltsdashboard fürs alte Tablet
 
-**Zuhause.** ist ein lokales, datensparsames Smart-Home-Cockpit für Tablets (z. B. Samsung Galaxy Tab A / Android 10 und moderne Browser). Es verbindet standortbasierte Wetter- und Gebetszeiten, ein intelligentes Tagesbriefing, Raumklima- und Lüftungsempfehlungen, automatisierte Home-Routinen, Ambient-Anpassung, Digital Home Memory sowie eine Ein-Klick-Zweitbildschirm-Integration über **spacedesk** – ganz ohne externe Python- oder Build-Abhängigkeiten.
+Ein altes Tablet liegt ungenutzt herum, während Einkaufslisten, Termine und Erinnerungen über Zettel und Handys verteilt sind. Mit **Zuhause.** wird das Tablet zum gemeinsamen Dashboard im Heimnetz. Beim Vorbeigehen siehst du, was heute ansteht, was beim Einkaufen fehlt und wie das Wetter wird.
+
+Das Dashboard öffnest du im Browser des Tablets. Du kannst es zum Startbildschirm hinzufügen, wenn dein Browser das anbietet. Ein Rechner im Heimnetz stellt die App bereit. Für Listen, Termine und Erinnerungen brauchst du keine Smart-Home-Sensoren.
 
 ![Zuhause. Cockpit im Dunkelmodus](./docs/images/cockpit-dark.png)
 

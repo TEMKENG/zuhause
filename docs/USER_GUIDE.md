@@ -1,6 +1,6 @@
 # Benutzerhandbuch — Zuhause.
 
-Willkommen bei **Zuhause.**, deinem intelligenten Smart-Home-Cockpit für das Tablet. Diese Anleitung erklärt Schritt für Schritt die Einrichtung, tägliche Nutzung und Fehlerbehebung.
+Mit **Zuhause.** kannst du ein ungenutztes Tablet als gemeinsame Anlaufstelle für Einkaufslisten, Termine, Wetter und Erinnerungen verwenden. Ein Rechner im Heimnetz betreibt die App, und das Tablet zeigt sie im Browser an. Prüfe zuerst, ob das Dashboard im vorhandenen Browser flüssig läuft und sich gut bedienen lässt.
 
 ---
 
@@ -24,9 +24,9 @@ Willkommen bei **Zuhause.**, deinem intelligenten Smart-Home-Cockpit für das Ta
      - `Zuhause. WLAN:  http://<PC-WLAN-IP>:8765/#<ZUGANGSSCHLÜSSEL>` (für Tablet & Smartphone im selben WLAN)
 2. **Auf Tablet & Smartphone öffnen (am einfachsten per QR-Code):**
    - Klicke auf dem PC in `Zuhause.` oben rechts auf **⊞ QR-Code** (oder unter *⚙ Einrichten*) und scanne den Code einfach mit der Kamera deines Handys oder Tablets im **selben WLAN** – kein Abtippen langer URLs nötig!
-   - Alternativ die angezeigte **WLAN-Adresse inklusive `#<ZUGANGSSCHLÜSSEL>`** direkt im Browser (Chrome / Safari) öffnen (wichtig: `http://` verwenden).
+   - Alternativ die angezeigte **WLAN-Adresse inklusive `#<ZUGANGSSCHLÜSSEL>`** direkt im Browser öffnen. Für die freiwillige persönliche Begrüßung verwende die [HTTPS-Adresse](WEB_SYNC_DEPLOYMENT.md#4-https-für-die-tablet-kamera).
    - Änderungen auf dem Handy sind sofort in Echtzeit auf Tablet und PC sichtbar.
-   - **Tipp:** Über **„Zum Startbildschirm hinzufügen“** und **„⛶ Vollbild“** lässt sich das Dashboard wie eine native App nutzen.
+   - **Tipp:** Wenn der Browser **„Zum Startbildschirm hinzufügen“** anbietet, kannst du Zuhause. danach direkt über das Symbol öffnen.
 
 > **Datenschutz & Heimnetz-Schutz:** Standardmäßig ist unter **⚙ Einrichten** die Option **„Nur Geräte im selben WLAN/Heimnetz erlauben“** aktiv. Dadurch bleiben eure privaten Familiendaten strikt im eigenen WLAN – nicht im öffentlichen Internet. Eine Router-Portfreigabe ist nicht nötig.
 
