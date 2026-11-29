@@ -3,10 +3,13 @@
   "use strict";
 
   var CACHE_KEY = "zuhause_snapshot_v2";
+  var DEVICE_KEY = "zuhause_device_id";
   var key = (location.hash && location.hash.slice(1)) || localStorage.getItem("familyKey") || "";
   if (key) {
     try { localStorage.setItem("familyKey", key); } catch (e) {}
   }
+  var deviceId = localStorage.getItem(DEVICE_KEY) || ("dev_" + Math.random().toString(36).slice(2, 10));
+  try { localStorage.setItem(DEVICE_KEY, deviceId); } catch (e) {}
 
   function $(id) {
     return document.getElementById(id);
@@ -37,6 +40,7 @@
     var xhr = new XMLHttpRequest();
     xhr.open(data ? "POST" : "GET", path, true);
     xhr.setRequestHeader("X-Family-Key", key);
+    xhr.setRequestHeader("X-Device-Id", deviceId);
     if (data) xhr.setRequestHeader("Content-Type", "application/json");
     xhr.timeout = 20000;
     xhr.onload = function () {
@@ -143,6 +147,7 @@
     $: $,
     el: el,
     key: key,
+    deviceId: deviceId,
     request: request,
     saveSnapshotCache: saveSnapshotCache,
     loadSnapshotCache: loadSnapshotCache,
