@@ -62,7 +62,43 @@ Wenn dein Hauptrechner häufig ausgeschaltet oder unterwegs ist, kann Zuhause. a
 
 ## 4. HTTPS für die Tablet-Kamera
 
-Für die Begrüßung braucht der Browser eine HTTPS-Adresse mit einem Zertifikat, dem das Tablet vertraut. Der Python-Server kann TLS direkt übernehmen und bleibt im Heimnetz. Auf dem Tablet genügt der normale Browser.
+Für die freiwillige Begrüßung braucht der Browser eine HTTPS-Adresse mit einem Zertifikat, dem das Tablet vertraut. Für Listen, Termine und Erinnerungen reicht der normale Start im Heimnetz. Der Python-Server kann HTTPS direkt bereitstellen.
+
+### Kostenloses HTTPS mit Duck DNS und Let’s Encrypt
+
+Ein kostenloser Duck-DNS-Name und ein öffentlich vertrauenswürdiges Zertifikat von Let’s Encrypt ersparen die Zertifikatsinstallation auf jedem Tablet. Der Server bleibt im Heimnetz. Die [Zertifikatsprüfung per DNS](https://letsencrypt.org/docs/challenge-types/#dns-01-challenge) braucht keine Portfreigabe am Router.
+
+1. Reserviere im Router eine feste private WLAN-Adresse für den Heimserver. Melde dich bei [Duck DNS](https://www.duckdns.org/) an, lege einen Namen unter **Domains** an und setze dessen IPv4-Eintrag auf diese private Adresse. Die Beispieldomain unten ersetzt du durch deinen eigenen Namen.
+2. Installiere [Lego ab Version 5](https://go-acme.github.io/lego/install/) auf dem Heimserver und mache `lego` in PowerShell verfügbar. Verwende für die verdeckte Eingabe im Beispiel PowerShell 7. Das Duck-DNS-Token steht im Bereich **Account** auf der Duck-DNS-Seite.
+3. Stelle das Zertifikat aus. Lies vorher die [Bedingungen von Let’s Encrypt](https://letsencrypt.org/repository/), da `--accept-tos` deine Zustimmung angibt. Gib das Token nur bei der verdeckten Abfrage ein.
+
+   ```powershell
+   $domain = 'mein-zuhause.duckdns.org'
+   $acmeDir = Join-Path $env:LOCALAPPDATA 'Zuhause-TLS\letsencrypt'
+   $email = Read-Host 'E-Mail für Let’s Encrypt'
+   try {
+       $env:DUCKDNS_TOKEN = Read-Host 'Duck-DNS-Token' -MaskInput
+       lego run --path $acmeDir --email $email --accept-tos --dns duckdns --domains $domain --renew-days 30
+       if ($LASTEXITCODE -ne 0) { throw 'Zertifikat konnte nicht ausgestellt oder erneuert werden.' }
+   } finally {
+       Remove-Item Env:DUCKDNS_TOKEN -ErrorAction SilentlyContinue
+   }
+   ```
+
+4. Beende eine bereits laufende Zuhause.-Instanz. Starte den Server aus dem Projektordner in derselben PowerShell-Sitzung mit den Zertifikatsdateien:
+
+   ```powershell
+   $env:ZUHAUSE_TLS_CERT = Join-Path $acmeDir "certificates\$domain.crt"
+   $env:ZUHAUSE_TLS_KEY = Join-Path $acmeDir "certificates\$domain.key"
+   $env:ZUHAUSE_TLS_HOSTNAME = $domain
+   python server.py
+   ```
+
+5. Öffne am Tablet die angezeigte HTTPS-Adresse. Der QR-Code für weitere Geräte übernimmt diese Adresse. Wenn der Name im eigenen WLAN nicht auf die private IP auflöst, prüfe den DNS-Eintrag und die DNS-Regeln des Routers. Bei Bedarf hinterlege denselben Namen mit seiner privaten IP im lokalen DNS des Heimnetzes. Für den Zertifikatsnamen bleibt die vollständige Domain maßgeblich.
+
+Für eine manuelle Erneuerung führst du Schritt 3 vor Ablauf erneut aus. Wenn Lego innerhalb der letzten 30 Tage ein neues Zertifikat ausstellt, starte Zuhause. anschließend neu, damit der Server es lädt. Eine automatische Erneuerung gehört nicht zum eingebauten Python-Server.
+
+### Alternative mit privatem Zertifikat
 
 1. Wähle eine feste LAN-IP oder einen DNS-Namen, den das Tablet im Heimnetz erreicht. Stelle ein Zertifikat mit genau dieser Adresse als Subject Alternative Name bereit. Für ein privates Testnetz kannst du mit [mkcert](https://github.com/FiloSottile/mkcert#mobile-devices) auf dem Host ein Zertifikat erzeugen und die öffentliche Stamm-CA auf dem Tablet als vertrauenswürdig einrichten. Private Schlüssel bleiben auf dem Host. Installiere das Stammzertifikat nur auf Geräten, die du selbst verwaltest.
 2. Starte Zuhause. aus derselben PowerShell-Sitzung, in der du Zertifikat, Schlüssel und WLAN-Adresse angibst. Ersetze die Beispielwerte durch deine echten Pfade und deine LAN-IP.
