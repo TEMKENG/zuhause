@@ -808,6 +808,7 @@
         }
         if (d.instance_id) state.instanceId = d.instance_id;
         updateSyncBadge(d.clients, true);
+        if (global.ZuhauseResidents) global.ZuhauseResidents.refresh();
       } catch (e) {}
     });
 
@@ -822,6 +823,10 @@
       try {
         var d = JSON.parse(ev.data || "{}");
         updateSyncBadge(d.clients, true);
+        if (d.scope === "residents" && global.ZuhauseResidents) {
+          global.ZuhauseResidents.refresh();
+          return;
+        }
         if (d.origin && d.origin === API.deviceId) return;
         loadDashboard(true);
       } catch (e) {

@@ -260,6 +260,13 @@ def make_handler(ctx: AppContext):
             forwarded = self.headers.get("X-Forwarded-For", "") or self.headers.get("CF-Connecting-IP", "")
             return is_local_lan_client(client_ip, forwarded)
 
+        def resident_access(self) -> bool:
+            client_ip = self.client_address[0]
+            forwarded = self.headers.get("X-Forwarded-For", "") or self.headers.get("CF-Connecting-IP", "")
+            encrypted = isinstance(self.connection, ssl.SSLSocket)
+            return (bool(self.headers.get("X-Family-Key")) and is_local_lan_client(client_ip, forwarded)
+                    and (encrypted or ipaddress.ip_address(client_ip).is_loopback))
+
         def serve_safe_file(self, base_dir: pathlib.Path, rel_path: str) -> None:
             clean_rel = urllib.parse.unquote(rel_path).lstrip("/\\")
             target = (base_dir / clean_rel).resolve()
@@ -315,6 +322,12 @@ def make_handler(ctx: AppContext):
 
             if path == "/api/dashboard":
                 return self.send_payload(ctx.build_dashboard_snapshot())
+
+            if path == "/api/residents":
+                if not self.resident_access():
+                    return self.send_payload({"error": "Bewohnerprofile benötigen einen sicheren Zugang im Heimnetz."}, 403)
+                include_samples = query.get("templates", ["0"])[0] == "1"
+                return self.send_payload({"profiles": ctx.storage.list_residents(include_samples)})
 
             if path == "/api/items":
                 return self.send_payload(ctx.storage.list_items())
@@ -446,6 +459,9 @@ def make_handler(ctx: AppContext):
             if not self.authorized():
                 return self.send_payload({"error": "Zugangsschlüssel fehlt oder ungültig"}, 403)
 
+            if path == "/api/residents" and not self.resident_access():
+                return self.send_payload({"error": "Bewohnerprofile benötigen einen sicheren Zugang im Heimnetz."}, 403)
+
             try:
                 body = self.read_json()
             except OverflowError:
@@ -455,6 +471,20 @@ def make_handler(ctx: AppContext):
 
             try:
                 origin = self.headers.get("X-Device-Id", "")
+                if path == "/api/residents":
+                    action = body.get("action")
+                    if action == "add":
+                        if body.get("consent") is not True:
+                            return self.send_payload({"error": "Die Zustimmung zur gemeinsamen Nutzung fehlt."}, 400)
+                        profile = ctx.storage.add_resident(body.get("name"), body.get("samples"))
+                        ctx.sync_bus.publish("residents", origin=origin)
+                        return self.send_payload({"profile": profile}, 201)
+                    if action == "delete" and type(body.get("id")) is int and 0 < body["id"] < 2 ** 63:
+                        if ctx.storage.delete_resident(body["id"]):
+                            ctx.sync_bus.publish("residents", origin=origin)
+                        return self.send_payload({"ok": True})
+                    return self.send_payload({"error": "Ungültige Profilaktion."}, 400)
+
                 if path == "/api/items":
                     action = body.get("action")
                     if action == "delete":

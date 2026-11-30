@@ -1,12 +1,14 @@
-/* Local, opt-in resident recognition. Camera frames never leave the browser. */
+/* Shared household profiles with local camera processing. */
 (function () {
   "use strict";
 
   const MATCH_DISTANCE = 0.46;
   const MATCH_MARGIN = 0.08;
   const SAMPLES = 3;
-  const MAX_PROFILES = 20;
-  const STORAGE_KEY = "zuhause_residents_v1";
+  const MAX_PROFILES = 100;
+  const LEGACY_KEY = "zuhause_residents_v1";
+  const PREFERENCE_KEY = "zuhause_resident_camera_v2";
+  const ENDPOINT = "/api/residents";
   const MODEL_PATH = "/static/vendor/face-api";
 
   function validDescriptor(value) {
@@ -52,12 +54,14 @@
     return;
   }
 
-  const { $, toast } = window.ZuhauseAPI;
+  const { $, toast, request, key } = window.ZuhauseAPI;
   const form = $("residentForm");
   const nameField = $("residentName");
   const consent = $("residentConsent");
   const add = $("residentAdd");
   const list = $("residentList");
+  const legacyPanel = $("residentLegacy");
+  const legacyList = $("residentLegacyList");
   const status = $("residentStatus");
   const preview = $("residentPreview");
   const toggle = $("residentToggle");
@@ -68,7 +72,12 @@
   const frame = document.createElement("canvas");
   const drawing = frame.getContext("2d");
   const gate = createGreetingGate();
-  let data = readData();
+  let profiles = [];
+  let legacyProfiles = readLegacyProfiles();
+  let enabled = false;
+  let connected = false;
+  let busy = false;
+  let requestVersion = 0;
   let stream;
   let timer;
   let models;
@@ -78,55 +87,160 @@
   let pendingSpeech;
   let resting = false;
 
-  function readData() {
+  function readLegacyProfiles() {
     try {
-      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-      const profiles = saved.profiles.filter(profile => profile &&
+      const saved = JSON.parse(localStorage.getItem(LEGACY_KEY));
+      return saved.profiles.filter(profile => profile &&
         typeof profile.id === "string" && typeof profile.name === "string" &&
         profile.name.length > 0 && profile.name.length <= 40 &&
         Array.isArray(profile.samples) && profile.samples.length === SAMPLES &&
-        profile.samples.every(validDescriptor)).slice(0, MAX_PROFILES);
-      return { profiles, enabled: saved.enabled === true };
+        profile.samples.every(validDescriptor));
     } catch (error) {
-      return { profiles: [], enabled: false };
+      return [];
     }
   }
 
-  function updateData(next) {
+  function readPreference() {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      return localStorage.getItem(PREFERENCE_KEY) === "on";
     } catch (error) {
-      status.textContent = "Der Browser konnte die Änderung nicht speichern.";
       return false;
     }
-    data = next;
+  }
+
+  function setPreference(value) {
+    enabled = value;
+    try {
+      localStorage.setItem(PREFERENCE_KEY, value ? "on" : "off");
+    } catch (error) {
+      // The preference still applies to the current tab.
+    }
+  }
+
+  function api(path, body) {
+    return new Promise((resolve, reject) => {
+      request(path, body, (error, data) => error ? reject(error) : resolve(data));
+    });
+  }
+
+  function discardTemplates() {
+    requestVersion++;
+    profiles = profiles.map(({ id, name }) => ({ id, name }));
+  }
+
+  async function refresh() {
+    if (!window.isSecureContext || !key || document.hidden) return;
+    const version = ++requestVersion;
+    const needsTemplates = enabled && cameraAvailable && !resting;
+    try {
+      const data = await api(ENDPOINT);
+      if (version !== requestVersion) return;
+      const roster = data.profiles;
+      const reusable = needsTemplates && roster.length === profiles.length &&
+        roster.every((entry, index) => entry.id === profiles[index].id &&
+          entry.name === profiles[index].name && Array.isArray(profiles[index].samples));
+      if (needsTemplates && roster.length && !reusable) {
+        profiles = profiles.filter(profile => roster.some(entry => entry.id === profile.id));
+        const templates = await api(ENDPOINT + "?templates=1");
+        if (version !== requestVersion) return;
+        profiles = templates.profiles;
+      } else if (!reusable) {
+        profiles = roster;
+      }
+      if (!connected && cameraAvailable) status.textContent = "";
+      connected = true;
+      if (!profiles.length && activeMode === "watch") stop();
+      render();
+      resume();
+    } catch (error) {
+      if (version !== requestVersion) return;
+      connected = false;
+      profiles = [];
+      stop();
+      status.textContent = error.message || "Bewohnerliste konnte nicht geladen werden.";
+    }
+  }
+
+  function profileRow(profile, actions) {
+    const row = document.createElement("li");
+    const label = document.createElement("span");
+    const controls = document.createElement("div");
+    controls.className = "chip-row";
+    label.textContent = profile.name;
+    for (const [text, action, availableOffline] of actions) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "btn-ghost btn-sm";
+      button.textContent = text;
+      button.setAttribute("aria-label", profile.name + ": " + text);
+      button.disabled = busy || (!availableOffline && !connected) || activeMode === "enroll";
+      button.onclick = action;
+      controls.append(button);
+    }
+    row.append(label, controls);
+    return row;
+  }
+
+  function forgetLegacy(profile) {
+    const remaining = legacyProfiles.filter(entry => entry.id !== profile.id);
+    try {
+      if (remaining.length) localStorage.setItem(LEGACY_KEY, JSON.stringify({ profiles: remaining }));
+      else localStorage.removeItem(LEGACY_KEY);
+      legacyProfiles = remaining;
+    } catch (error) {
+      toast("Lokales Altprofil konnte nicht entfernt werden", profile.name);
+    }
+  }
+
+  async function mutate(body, onSuccess) {
+    if (busy || !connected) return;
+    busy = true;
     render();
-    return true;
+    try {
+      await api(ENDPOINT, body);
+      onSuccess();
+    } catch (error) {
+      status.textContent = error.message;
+    } finally {
+      busy = false;
+      render();
+      await refresh();
+    }
   }
 
   function render() {
-    add.disabled = !cameraAvailable || activeMode === "enroll" ||
-      data.profiles.length >= MAX_PROFILES;
-    toggle.disabled = !cameraAvailable || activeMode === "enroll" || !data.profiles.length;
-    toggle.textContent = activeMode === "watch" ? "Begrüßung pausieren" : "Begrüßung einschalten";
+    add.disabled = !cameraAvailable || !connected || busy || activeMode === "enroll" ||
+      profiles.length >= MAX_PROFILES;
+    toggle.disabled = !cameraAvailable || activeMode === "enroll" || (!enabled && (!connected || !profiles.length));
+    toggle.textContent = enabled ? "Begrüßung pausieren" : "Begrüßung einschalten";
     list.textContent = "";
-    for (const profile of data.profiles) {
-      const row = document.createElement("li");
-      const label = document.createElement("span");
-      label.textContent = profile.name;
-      const remove = document.createElement("button");
-      remove.type = "button";
-      remove.className = "btn-ghost btn-sm";
-      remove.textContent = "Löschen";
-      remove.setAttribute("aria-label", "Profil von " + profile.name + " löschen");
-      remove.onclick = () => {
-        if (!window.confirm("Profil von " + profile.name + " auf diesem Tablet löschen?")) return;
-        const profiles = readData().profiles.filter(entry => entry.id !== profile.id);
-        stop();
-        if (updateData({ profiles, enabled: data.enabled && !!profiles.length })) resume();
-      };
-      row.append(label, remove);
-      list.append(row);
+    for (const profile of profiles) {
+      list.append(profileRow(profile, [["Löschen", () => {
+        if (!window.confirm("Profil von " + profile.name + " aus dem gemeinsamen Haushalt löschen?")) return;
+        mutate({ action: "delete", id: profile.id }, () => {
+          profiles = profiles.filter(entry => entry.id !== profile.id);
+          if (!profiles.length && activeMode === "watch") stop();
+          status.textContent = "Gemeinsames Profil gelöscht.";
+        });
+      }]]));
+    }
+    legacyPanel.hidden = !legacyProfiles.length;
+    legacyList.textContent = "";
+    for (const profile of legacyProfiles) {
+      legacyList.append(profileRow(profile, [
+        ["Übernehmen", () => {
+          if (!window.confirm("Hat " + profile.name + " zugestimmt, dass dieses Profil samt Gesichtsmerkmalen im Haushalt genutzt wird?")) return;
+          mutate({ action: "add", consent: true, name: profile.name, samples: profile.samples }, () => {
+            forgetLegacy(profile);
+            status.textContent = "Profil in den Haushalt übernommen.";
+          });
+        }],
+        ["Lokal entfernen", () => {
+          if (!window.confirm("Das bisherige lokale Profil von " + profile.name + " entfernen?")) return;
+          forgetLegacy(profile);
+          render();
+        }, true]
+      ]));
     }
   }
 
@@ -173,10 +287,11 @@
   }
 
   function pause() {
+    setPreference(false);
+    discardTemplates();
     stop();
-    if (updateData({ profiles: data.profiles, enabled: false })) {
-      status.textContent = "Kamera ist pausiert.";
-    }
+    status.textContent = "Kamera ist pausiert.";
+    refresh();
   }
 
   function speak(message) {
@@ -235,7 +350,11 @@
     function fail(message) {
       if (run !== generation) return;
       stop();
-      if (mode === "watch") updateData({ profiles: data.profiles, enabled: false });
+      if (mode === "watch") {
+        setPreference(false);
+        discardTemplates();
+        render();
+      }
       status.textContent = message;
     }
 
@@ -284,22 +403,11 @@
               samples.push(result.sample);
               status.textContent = "Gesicht erfasst (" + samples.length + "/" + SAMPLES + ").";
               if (samples.length === SAMPLES) {
-                const current = readData();
-                if (samples.some(sample => current.profiles.some(profile => score(profile, sample) <= MATCH_DISTANCE))) {
-                  fail("Für dieses Gesicht gibt es vermutlich bereits ein Profil.");
-                  return;
-                }
-                if (current.profiles.length >= MAX_PROFILES) {
-                  fail("Auf diesem Tablet sind bereits alle Profilplätze belegt.");
-                  return;
-                }
-                const id = Array.from(crypto.getRandomValues(new Uint32Array(4))).join("-");
                 stop();
-                if (updateData({ ...current, profiles: [...current.profiles, { id, name, samples }] })) {
+                await mutate({ action: "add", consent: true, name, samples }, () => {
                   form.reset();
-                  if (data.enabled) resume();
-                  else status.textContent = "Profil gespeichert. Schalte die Begrüßung ein, wenn du bereit bist.";
-                }
+                  status.textContent = "Profil gespeichert. Es steht jetzt im Haushalt zur Verfügung.";
+                });
                 return;
               }
             } else {
@@ -308,7 +416,7 @@
           } else if (result) {
             const profile = gate({
               empty: result.empty,
-              profile: validDescriptor(result.sample) ? identify(data.profiles, result.sample) : null
+              profile: validDescriptor(result.sample) ? identify(profiles, result.sample) : null
             });
             if (profile) greet(profile.name);
           }
@@ -329,7 +437,8 @@
   }
 
   function resume() {
-    if (cameraAvailable && data.enabled && data.profiles.length && !document.hidden && !resting && !activeMode) {
+    if (cameraAvailable && connected && enabled && profiles.length &&
+        profiles.every(profile => Array.isArray(profile.samples)) && !document.hidden && !resting && !activeMode) {
       start("watch");
     }
   }
@@ -337,28 +446,37 @@
   form.onsubmit = event => {
     event.preventDefault();
     const name = nameField.value.trim();
-    if (name && consent.checked && cameraAvailable && !document.hidden && !resting) {
+    if (name && consent.checked && cameraAvailable && connected && !busy && !document.hidden && !resting) {
       start("enroll", name);
     }
   };
   toggle.onclick = () => {
-    if (activeMode === "watch") pause();
-    else if (updateData({ profiles: data.profiles, enabled: true })) resume();
+    if (enabled) pause();
+    else {
+      setPreference(true);
+      render();
+      refresh();
+    }
   };
   indicator.onclick = pause;
   test.onclick = () => {
-    if (!greet(data.profiles.length ? data.profiles[0].name : "")) {
+    if (!greet(profiles.length ? profiles[0].name : "")) {
       status.textContent = "Keine lokale deutsche Stimme verfügbar. Die Begrüßung erscheint als Text.";
     }
   };
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden) stop();
-    else resume();
+    if (document.hidden) {
+      discardTemplates();
+      stop();
+    } else refresh();
   });
   document.addEventListener("zuhause:rest", event => {
     resting = event.detail;
-    if (resting) stop();
-    else resume();
+    if (resting) {
+      discardTemplates();
+      stop();
+    }
+    refresh();
   });
   document.addEventListener("zuhause:tab", event => {
     if (event.detail !== "settings" && activeMode === "enroll") {
@@ -366,22 +484,41 @@
       status.textContent = "Profileinrichtung abgebrochen.";
       resume();
     }
+    if (event.detail === "settings") refresh();
   });
-  window.addEventListener("pagehide", stop);
-  window.addEventListener("pageshow", resume);
+  window.addEventListener("pagehide", () => {
+    discardTemplates();
+    stop();
+  });
+  window.addEventListener("pageshow", refresh);
+  window.addEventListener("online", refresh);
+  window.addEventListener("offline", () => {
+    connected = false;
+    discardTemplates();
+    stop();
+    status.textContent = "Verbindung zum Heimserver fehlt. Die Kamera ist pausiert.";
+  });
   if (window.speechSynthesis) window.speechSynthesis.getVoices();
   window.addEventListener("storage", event => {
-    if (event.key !== STORAGE_KEY && event.key !== null) return;
-    data = readData();
-    stop();
-    resume();
+    if (event.key === LEGACY_KEY || event.key === null) legacyProfiles = readLegacyProfiles();
+    if (event.key === PREFERENCE_KEY || event.key === null) {
+      enabled = readPreference();
+      discardTemplates();
+      stop();
+      refresh();
+    }
+    render();
   });
-  window.ZuhauseResidents = { isWatching: () => activeMode === "watch" };
+  window.ZuhauseResidents = { isWatching: () => activeMode === "watch", refresh };
+  enabled = readPreference();
   render();
   if (!cameraAvailable) {
     status.textContent = window.isSecureContext
       ? "Dieser Browser unterstützt keinen Kamerazugriff."
       : "Öffne Zuhause. über die sichere HTTPS-Adresse im Heimnetz, um die Frontkamera zu nutzen.";
+  } else if (!key) {
+    status.textContent = "Öffne Zuhause. mit dem Zugangsschlüssel deines Haushalts.";
   }
-  resume();
+  refresh();
+  setInterval(refresh, 30000);
 })();

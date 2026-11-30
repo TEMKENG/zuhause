@@ -57,7 +57,7 @@ Auf einem Windows-PC mit Python genügt `Starten.cmd`. Wenn du deinen Laptop reg
 - **Intelligent Home Routines:** Konfigurierbare Abläufe für Zeitfenster, Gebetszeiten, Sonnenauf-/-untergang und Wetter.
 - **Ambient Home Intelligence:** Kontextabhängige Anpassung (*Morgen*, *Tag*, *Abend*, *Nacht*), Hell-/Dunkelmodus, Display-Dimmung und ruhiger Ambient-Ruhemodus.
 - **Digital Home Memory:** Wiederkehrende Wartungen, Filterwechsel und Ablaufdaten mit Ein-Klick-Erledigung und vollständiger Historie.
-- **Persönliche Begrüßung:** Bewohner richten einmal ein Profil am Tablet ein. Das Dashboard erkennt sie mit der eingebauten Frontkamera und begrüßt sie bei eindeutiger Zuordnung. Die Verarbeitung bleibt auf dem Tablet. Für den Kamerazugriff ist [HTTPS im Heimnetz](docs/WEB_SYNC_DEPLOYMENT.md#4-https-für-die-tablet-kamera) erforderlich.
+- **Persönliche Begrüßung:** Jeder Bewohner legt einmal ein freiwilliges Profil auf einem beliebigen Gerät an. Die Bewohnerliste wird über den Heimserver synchronisiert. Ein Gerät mit eingeschalteter Kamera verarbeitet seine Bilder lokal und begrüßt die Person bei eindeutiger Zuordnung. Für den Kamerazugriff ist [HTTPS im Heimnetz](docs/WEB_SYNC_DEPLOYMENT.md#4-https-für-die-tablet-kamera) erforderlich.
 
 ---
 

@@ -342,16 +342,21 @@
         <div class="grid">
           <article class="card span-6">
             <h2>Bewohner &amp; persönliche Begrüßung</h2>
-            <p class="muted">Wer mitmachen möchte, richtet hier einmal ein Profil ein. Das Tablet speichert nur den Namen und die berechneten Gesichtsmerkmale in diesem Browser.</p>
+            <p class="muted">Ein Profil reicht für alle Geräte im Heimnetz. Zuhause. speichert Vorname und Gesichtsmerkmale auf dem Heimserver. Die Kamera wird auf jedem Gerät separat eingeschaltet.</p>
             <form id="residentForm" class="field">
               <label for="residentName">Vorname</label>
               <input id="residentName" required maxlength="40" autocomplete="off">
-              <label><input id="residentConsent" type="checkbox" required> Ich möchte anhand meines Gesichts begrüßt werden.</label>
+              <label><input id="residentConsent" type="checkbox" required> Mein Name und meine Gesichtsmerkmale dürfen im Haushalt zur Begrüßung auf verbundenen Geräten verwendet werden.</label>
               <button id="residentAdd" class="btn-primary" type="submit">Profil hinzufügen</button>
             </form>
             <video id="residentPreview" class="resident-preview" muted playsinline hidden aria-label="Vorschau der Frontkamera"></video>
             <p id="residentStatus" class="soft" role="status"></p>
             <ul id="residentList" class="resident-list"></ul>
+            <div id="residentLegacy" hidden>
+              <h3>Bisherige Profile auf diesem Gerät</h3>
+              <p class="soft">Ein bisheriges Profil kannst du mit Zustimmung der Person einmal übernehmen.</p>
+              <ul id="residentLegacyList" class="resident-list"></ul>
+            </div>
             <div class="chip-row">
               <button id="residentToggle" class="btn-intel" type="button">Begrüßung einschalten</button>
               <button id="residentTest" class="btn-ghost" type="button">Ton testen</button>
@@ -453,7 +458,7 @@
               <button class="btn-primary" id="btnShowQrSettings">⊞ QR-Code anzeigen (scannen)</button>
               <button class="btn-ghost" id="btnCopySyncLink">🔗 WLAN-Link kopieren</button>
               <button class="btn-intel" id="btnSettingsSpacedesk">🖥 spacedesk konfigurieren</button>
-              <button class="btn" id="btnExportBackup">↓ Vollständige Sicherung (JSON)</button>
+              <button class="btn" id="btnExportBackup">↓ Haushaltsdaten exportieren (JSON)</button>
               <button class="btn-ghost" id="btnWakeLock">⚡ Display wach halten</button>
             </div>
             <p class="soft">Scanne den QR-Code einfach mit der Kamera von Handy oder Tablet im selben WLAN – kein Abtippen langer Adressen, keine Zusatz-App nötig.</p>

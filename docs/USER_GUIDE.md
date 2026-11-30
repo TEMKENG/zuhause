@@ -113,11 +113,15 @@ Im Tab **❖ Home Memory** vergisst du keine Wartung mehr – z. B. Luftreiniger
 ### Persönliche Begrüßung am Tablet
 
 1. Öffne Zuhause. am Tablet über die [HTTPS-Adresse im Heimnetz](WEB_SYNC_DEPLOYMENT.md#4-https-für-die-tablet-kamera).
-2. Gehe zu **Einrichten → Bewohner & persönliche Begrüßung**. Gib deinen Vornamen ein, bestätige das freiwillige Profil und tippe auf **Profil hinzufügen**. Erlaube den Kamerazugriff und schau allein aus kurzer Entfernung ins Tablet. Jeder Bewohner kann so einmal ein eigenes Profil hinzufügen.
-3. Tippe auf **Begrüßung einschalten** und danach auf **Ton testen**. Für die Sprache braucht der Browser eine installierte lokale deutsche Stimme. Je nach Browser kann nach dem Neuladen ein erneuter Tipp für den Ton nötig sein.
+2. Gehe auf einem Gerät zu **Einrichten → Bewohner & persönliche Begrüßung**. Gib deinen Vornamen ein, stimme der Nutzung von Name und Gesichtsmerkmalen auf den Geräten eures Haushalts zu und tippe auf **Profil hinzufügen**. Erlaube den Kamerazugriff und schau allein aus kurzer Entfernung in die Kamera. Ein Profil reicht für alle Geräte desselben Heimservers.
+3. Tippe auf jedem gewünschten Gerät separat auf **Begrüßung einschalten** und danach auf **Ton testen**. Für die Sprache braucht der Browser eine installierte lokale deutsche Stimme. Je nach Browser kann nach dem Neuladen ein erneuter Tipp für den Ton nötig sein.
 4. Lass das Dashboard geöffnet. Bei einer eindeutigen Zuordnung erscheint „Hey Thibou, wie geht’s dir?“ auch als Text. Das Tablet begrüßt dich einmal pro Besuch im Kamerabereich. Bei Gästen, mehreren erkannten Gesichtern oder unsicherer Zuordnung bleibt es still.
 
-**Kamera an · Pausieren** schaltet die Kamera aus. Ein verdeckter Tab und der manuell geöffnete Ruhemodus unterbrechen den Betrieb ebenfalls. Bei eingeschalteter Begrüßung bleibt das Dashboard nach Ablauf des automatischen Ruhemodus geöffnet. Wenn das Tablet sein Display abschaltet, nutze bei Bedarf **Display wach halten** oder die Display-Einstellungen des Tablets. Mit **Löschen** entfernst du den Namen und die Gesichtsmerkmale eines Profils. Profile bleiben in diesem Browser erhalten und werden nicht mit anderen Geräten synchronisiert. Beim Löschen der Websitedaten oder Wechsel der Adresse richtet jeder sein Profil neu ein.
+**Kamera an · Pausieren** schaltet die Kamera auf diesem Gerät aus. Ein verdeckter Tab, eine verlorene Serververbindung und der manuell geöffnete Ruhemodus unterbrechen die Begrüßung. Nutze bei Bedarf **Display wach halten**, wenn das Tablet sein Display abschaltet.
+
+Unter dem Formular siehst du die gemeinsame Bewohnerliste. Alle Geräte mit Zugang zum Haushalt können die Profile ansehen, verwenden oder löschen. Die Gesichtsvorlagen liegen auf dem Heimserver. Kamerabilder bleiben auf dem jeweiligen Gerät. **Löschen** entfernt das Profil für den ganzen Haushalt. Die Liste zeigt gespeicherte Profile und keinen Anwesenheitsstatus.
+
+Wenn du bereits ein Profil im selben Browser unter derselben Adresse eingerichtet hast, erscheint es unter **Bisherige Profile auf diesem Gerät**. Mit **Übernehmen** kannst du es nach Zustimmung der betreffenden Person in die gemeinsame Liste verschieben. Ein Profil, das unter einer anderen Adresse oder in einem anderen Browser gespeichert ist, lässt sich nur dort übernehmen, sofern die Adresse dieselbe Zuhause.-Installation mit sicherem Zugang öffnet.
 
 ---
 
@@ -129,7 +133,7 @@ Im Tab **❖ Home Memory** vergisst du keine Wartung mehr – z. B. Luftreiniger
 | **PC im Ruhemodus / Server gestoppt** | Das Tablet zeigt den letzten gespeicherten Stand im Offline-Modus an. Nach Neustart des PCs verbindet sich das Tablet automatisch neu. |
 | **„Zugangsschlüssel prüfen“** | Die URL einmalig erneut inklusive `#<ZUGANGSSCHLÜSSEL>` öffnen (wird beim Serverstart in der Konsole angezeigt). |
 | **spacedesk nicht erreichbar** | Prüfen, ob die *spacedesk Driver Console* auf dem PC läuft und Windows-Firewall TCP-Port `28252` im privaten Netzwerk zulässt. |
-| **Datensicherung** | Unter **⚙ Einrichten → ↓ Vollständige Sicherung (JSON)** die Serverdaten exportieren oder bei gestopptem Server `family.sqlite` und `access.key` sichern. Bewohnerprofile verbleiben auf dem jeweiligen Tablet. |
+| **Datensicherung** | Die JSON-Sicherung enthält keine Bewohnerprofile. Eine Kopie von `family.sqlite` bei gestopptem Server enthält auch Namen und Gesichtsmerkmale. Bewahre diese Datei und `access.key` geschützt auf. |
 
 ---
 

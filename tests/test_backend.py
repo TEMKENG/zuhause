@@ -399,6 +399,42 @@ class TestHttpServer(unittest.TestCase):
         with opener.open(req, timeout=5) as resp:
             return resp.status, json.loads(resp.read().decode("utf-8"))
 
+    def test_resident_roster_and_templates_use_shared_storage(self):
+        action = {"action": "add", "name": "Thibou", "samples": [[0.1] * 128 for _ in range(3)]}
+        with self.assertRaises(urllib.error.HTTPError) as missing_consent:
+            self._req("/api/residents", action)
+        self.assertEqual(missing_consent.exception.code, 400)
+        missing_consent.exception.close()
+
+        subscriber, events = self.ctx.sync_bus.subscribe("tablet")
+        try:
+            code, response = self._req("/api/residents", {**action, "consent": True})
+            self.assertEqual(code, 201)
+            profile = response["profile"]
+            self.assertEqual(profile["name"], "Thibou")
+            self.assertEqual(events.get(timeout=2)["data"]["scope"], "residents")
+
+            self.assertEqual(self._req("/api/residents")[1], {"profiles": [profile]})
+            self.assertEqual(
+                self._req("/api/residents?templates=1")[1],
+                {"profiles": [{**profile, "samples": action["samples"]}]},
+            )
+            with self.assertRaises(urllib.error.HTTPError) as unauthenticated:
+                self._req("/api/residents?templates=1&key=test-secret-key", key=None)
+            self.assertEqual(unauthenticated.exception.code, 403)
+            unauthenticated.exception.close()
+            self.assertNotIn("residents", self._req("/api/backup")[1])
+            with self.assertRaises(urllib.error.HTTPError) as duplicate:
+                self._req("/api/residents", {**action, "consent": True})
+            self.assertEqual(duplicate.exception.code, 400)
+            duplicate.exception.close()
+
+            self._req("/api/residents", {"action": "delete", "id": profile["id"]})
+            self.assertEqual(events.get(timeout=2)["data"]["scope"], "residents")
+            self.assertEqual(self._req("/api/residents?templates=1")[1], {"profiles": []})
+        finally:
+            self.ctx.sync_bus.unsubscribe(subscriber)
+
     def test_auth_and_dashboard_endpoints(self):
         # Missing key -> 403
         with self.assertRaises(urllib.error.HTTPError) as cm:
