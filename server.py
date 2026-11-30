@@ -557,14 +557,28 @@ def create_server(
     return server
 
 
-def load_tls_config() -> tuple[Optional[ssl.SSLContext], Optional[str]]:
+def load_tls_config(config_path: Optional[pathlib.Path] = None) -> tuple[Optional[ssl.SSLContext], Optional[str]]:
     cert = os.environ.get("ZUHAUSE_TLS_CERT", "").strip()
     key = os.environ.get("ZUHAUSE_TLS_KEY", "").strip()
     hostname = os.environ.get("ZUHAUSE_TLS_HOSTNAME", "").strip()
     if not (cert or key or hostname):
-        return None, None
+        if config_path is None:
+            data_dir = os.environ.get("ZUHAUSE_DATA_DIR", "").strip()
+            config_path = (pathlib.Path(data_dir) if data_dir else ROOT) / "https-config.json"
+        try:
+            config = json.loads(config_path.read_text(encoding="utf-8-sig"))
+        except FileNotFoundError:
+            return None, None
+        if not isinstance(config, dict) or any(
+            not isinstance(config.get(name), str) or not config[name].strip()
+            for name in ("cert", "key", "hostname")
+        ):
+            raise ValueError("https-config.json benötigt cert, key und hostname.")
+        cert = str(config_path.parent / config["cert"].strip())
+        key = str(config_path.parent / config["key"].strip())
+        hostname = config["hostname"].strip()
     if not (cert and key and re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9.-]{0,252}", hostname)):
-        raise ValueError("HTTPS benötigt ZUHAUSE_TLS_CERT, ZUHAUSE_TLS_KEY und eine LAN-IP oder einen DNS-Namen in ZUHAUSE_TLS_HOSTNAME.")
+        raise ValueError("HTTPS benötigt Zertifikat, Schlüssel und eine LAN-IP oder einen DNS-Namen.")
     tls_context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     tls_context.minimum_version = ssl.TLSVersion.TLSv1_2
     tls_context.load_cert_chain(certfile=cert, keyfile=key)

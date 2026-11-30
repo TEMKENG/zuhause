@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import datetime
 import json
+import os
 import pathlib
 import sys
 import tempfile
 import threading
 import unittest
+from unittest.mock import patch
 import urllib.error
 import urllib.request
 
@@ -35,7 +37,7 @@ from backend.qrcode_svg import generate_qr_matrix, render_qr_svg
 from backend.spacedesk import SPACEDESK_ANDROID_PACKAGE, get_spacedesk_status
 from backend.storage import Storage
 from backend.sync import SyncBus
-from server import AppContext, create_server, is_local_lan_client
+from server import AppContext, create_server, is_local_lan_client, load_tls_config
 
 
 SAMPLE_WEATHER = {
@@ -335,6 +337,31 @@ class TestZuhauseIntelligence(unittest.TestCase):
         self.assertIn("<svg", svg)
         self.assertIn("</svg>", svg)
         self.assertIn("<rect", svg)
+
+
+class TestTLSConfiguration(unittest.TestCase):
+    def test_persistent_config_survives_fresh_environment(self):
+        with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {}, clear=True):
+            root = pathlib.Path(directory)
+            config = root / "https-config.json"
+            self.assertEqual(load_tls_config(config), (None, None))
+            config.write_text(
+                json.dumps({"cert": "host.crt", "key": "host.key", "hostname": "home.example.org"}),
+                encoding="utf-8-sig",
+            )
+            with patch("server.ssl.SSLContext") as tls:
+                context, hostname = load_tls_config(config)
+                self.assertIs(context, tls.return_value)
+                self.assertEqual(hostname, "home.example.org")
+                context.load_cert_chain.assert_called_once_with(
+                    certfile=str(root / "host.crt"), keyfile=str(root / "host.key")
+                )
+            with patch.dict(os.environ, {"ZUHAUSE_TLS_CERT": "incomplete.crt"}):
+                with self.assertRaises(ValueError):
+                    load_tls_config(config)
+            config.write_text('{"hostname": "home.example.org"}', encoding="utf-8")
+            with self.assertRaises(ValueError):
+                load_tls_config(config)
 
 
 class TestHttpServer(unittest.TestCase):

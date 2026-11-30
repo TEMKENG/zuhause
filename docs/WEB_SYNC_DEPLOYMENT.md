@@ -85,18 +85,21 @@ Ein kostenloser Duck-DNS-Name und ein öffentlich vertrauenswürdiges Zertifikat
    }
    ```
 
-4. Beende eine bereits laufende Zuhause.-Instanz. Starte den Server aus dem Projektordner in derselben PowerShell-Sitzung mit den Zertifikatsdateien:
+4. Beende eine bereits laufende Zuhause.-Instanz. Speichere aus dem Projektordner die HTTPS-Einstellungen im Datenverzeichnis. Standardmäßig ist das der Projektordner. Bei gesetztem `ZUHAUSE_DATA_DIR` ist es das konfigurierte Datenverzeichnis.
 
    ```powershell
-   $env:ZUHAUSE_TLS_CERT = Join-Path $acmeDir "certificates\$domain.crt"
-   $env:ZUHAUSE_TLS_KEY = Join-Path $acmeDir "certificates\$domain.key"
-   $env:ZUHAUSE_TLS_HOSTNAME = $domain
-   python server.py
+   $dataDir = if ($env:ZUHAUSE_DATA_DIR) { $env:ZUHAUSE_DATA_DIR } else { $PWD.Path }
+   @{
+       cert = Join-Path $acmeDir "certificates\$domain.crt"
+       key = Join-Path $acmeDir "certificates\$domain.key"
+       hostname = $domain
+   } | ConvertTo-Json | Set-Content (Join-Path $dataDir 'https-config.json') -Encoding utf8
+   .\Starten.cmd
    ```
 
-5. Öffne am Tablet die angezeigte HTTPS-Adresse. Der QR-Code für weitere Geräte übernimmt diese Adresse. Wenn der Name im eigenen WLAN nicht auf die private IP auflöst, prüfe den DNS-Eintrag und die DNS-Regeln des Routers. Bei Bedarf hinterlege denselben Namen mit seiner privaten IP im lokalen DNS des Heimnetzes. Für den Zertifikatsnamen bleibt die vollständige Domain maßgeblich.
+5. Öffne am Tablet die angezeigte HTTPS-Adresse. Der QR-Code für weitere Geräte übernimmt diese Adresse. `Starten.cmd` nutzt die gespeicherten Einstellungen auch nach einem Neustart. Wenn der Name im eigenen WLAN nicht auf die private IP auflöst, prüfe den DNS-Eintrag und die DNS-Regeln des Routers. Bei Bedarf hinterlege denselben Namen mit seiner privaten IP im lokalen DNS des Heimnetzes. Für den Zertifikatsnamen bleibt die vollständige Domain maßgeblich.
 
-Für eine manuelle Erneuerung führst du Schritt 3 vor Ablauf erneut aus. Wenn Lego innerhalb der letzten 30 Tage ein neues Zertifikat ausstellt, starte Zuhause. anschließend neu, damit der Server es lädt. Eine automatische Erneuerung gehört nicht zum eingebauten Python-Server.
+Für eine manuelle Erneuerung führst du Schritt 3 in den letzten 30 Tagen der Gültigkeit erneut aus. Wenn Lego ein neues Zertifikat ausstellt, starte Zuhause. anschließend neu, damit der Server es lädt. Eine automatische Erneuerung gehört nicht zum eingebauten Python-Server.
 
 ### Alternative mit privatem Zertifikat
 
@@ -112,4 +115,4 @@ Für eine manuelle Erneuerung führst du Schritt 3 vor Ablauf erneut aus. Wenn L
 
 3. Öffne die ausgegebene HTTPS-Adresse am Tablet. Der QR-Code für weitere Geräte verwendet dieselbe HTTPS-Adresse. Wenn der Browser eine Zertifikatswarnung zeigt, prüfe Adresse und Vertrauen, bevor du Kamerazugriff erteilst.
 
-Zertifikat und Schlüssel gehören außerhalb des Projektordners und des Containers in einen geschützten Verzeichnisbaum. Wenn du Docker nutzt, binde sie schreibgeschützt ein und gib die Pfade im Container an. Ohne die drei Variablen startet der Server wie bisher über HTTP. Beim Wechsel zu HTTPS kann die Browser-App neu hinzugefügt werden müssen. Die gemeinsame Datenbank bleibt dieselbe, lokale Browserdaten sind an die jeweilige Adresse gebunden.
+Zertifikat und Schlüssel gehören außerhalb des Projektordners und des Containers in einen geschützten Verzeichnisbaum. Wenn du Docker nutzt, binde sie schreibgeschützt ein und verwende Pfade aus Sicht des Containers. Die drei TLS-Umgebungsvariablen haben Vorrang vor `https-config.json`. Wenn weder TLS-Variablen noch die Datei vorhanden sind, startet der Server über HTTP. Beim Wechsel zu HTTPS kann die Browser-App neu hinzugefügt werden müssen. Die gemeinsame Datenbank bleibt dieselbe, lokale Browserdaten sind an die jeweilige Adresse gebunden.
