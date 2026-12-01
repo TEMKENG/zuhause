@@ -99,7 +99,18 @@ Jede Routine lässt sich mit einem Tipp aktivieren/pausieren, bearbeiten oder du
 ### Feature 4 – Ambient Home Intelligence & Ruhemodus
 `Zuhause.` passt Atmosphäre, Kontrast und Helligkeit automatisch an die Tageszeit an (*Morgen*, *Tag*, *Abend*, *Nacht-Ambient*).
 - Unter **⚙ Einrichten** kannst du den Modus auch manuell festlegen, die **Display-Dimmung** (0–75 %) stufenlos regeln und die Inaktivitätszeit für den Ruhemodus wählen.
-- Im **☾ Ambient-Ruhemodus** erscheinen eine sanft wandernde Uhrzeit, das nächste Gebet, die aktuelle Temperatur sowie abwechselnde Nachrichten von eurer Familien-Pinnwand. Ein Tipp auf das Display weckt das Cockpit sofort wieder auf.
+- Im **☾ Ambient-Ruhemodus** siehst du aus der Entfernung, in dieser Reihenfolge: große Uhrzeit und Datum, **zwei Gebete** – das gerade laufende (z. B. „Aktuell: Asr 14:03“) und das nächste mit Uhrzeit, Countdown und dezentem Fortschrittsbalken –, den **nächsten Termin** mit Uhrzeit, Tag („Heute · in 2 Stunden“) und Ort, oben rechts **groß das Wetter** (Symbol, Temperatur, Tageshöchst- und -tiefstwert, Regenrisiko) und unten abwechselnde Nachrichten von eurer Familien-Pinnwand. Die Anzeige wandert langsam ein wenig, damit sich nichts ins Display einbrennt. Ein Tipp auf das Display weckt das Cockpit sofort wieder auf. Nach Isha erscheint automatisch das Fajr-Gebet des nächsten Tages. Fehlen dessen Zeiten ausnahmsweise (z. B. Internet weg), zeigt der Ruhemodus die Zeit von heute mit „ca.“ – Gebetszeiten verschieben sich von Tag zu Tag nur um wenige Minuten.
+- Nach dem letzten Gebet des Tages zeigt der Ruhemodus das Fajr des nächsten Tages mit dessen tatsächlicher Uhrzeit. Fehlen Gebetszeiten (z. B. ohne Internet und ohne zwischengespeicherte Daten), erscheint ein Hinweis statt einer falschen Uhrzeit.
+- Abgesagte und vergangene Termine erscheinen nicht. Ein **ganztägiger Termin** bleibt den ganzen Tag sichtbar, ein Termin mit Uhrzeit am selben Tag hat aber Vorrang. Sind weitere Termine geplant, steht „+N weitere“ dabei.
+- **Privatsphäre:** Unter **⚙ Einrichten → Ruhebildschirm & Privatsphäre** legst du fest, ob das Gebet und der Termin überhaupt erscheinen, ob statt des Titels nur „Privater Termin“ angezeigt wird und ob der Ort sichtbar ist. Die Einstellung gilt sofort auf allen Geräten.
+
+### Termine eintragen
+Im Cockpit unter **Kalender & Pläne** gibst du Titel, Datum, optional eine Uhrzeit und optional einen Ort ein. **Ohne Uhrzeit gilt der Termin als ganztägig.** Mit **Absagen** bleibt ein Termin sichtbar durchgestrichen, wird aber nicht mehr als nächster Termin angezeigt; **Reaktivieren** macht das rückgängig.
+
+### Zeitfenster-Finder & Tageshalo
+Die Karte **Wann passt es heute?** schlägt für drei Alltagsaktivitäten das beste Zeitfenster der nächsten 24 Stunden vor: *Wäsche draußen trocknen* (3 Std., bei Tageslicht, ab 8 °C, kaum Regen), *Spaziergang* (1 Std., bei Tageslicht) und *Erledigung zu Fuß* (1 Std., 7–20 Uhr). Berücksichtigt werden die stündliche Regenwahrscheinlichkeit, die Temperatur, Sonnenauf- und -untergang, deine Gebetszeiten (10 Min. davor bis 20 Min. danach bleiben frei) und Termine mit Uhrzeit (30 Min. davor bis 1 Std. danach). Gibt es kein passendes Fenster, nennt die Karte den Hauptgrund, z. B. „Regen in allen passenden Stunden“.
+
+Der **Tageshalo** daneben zeigt die nächsten 24 Stunden als Ring, beginnend oben bei „jetzt“: Tageslicht als heller Bogen, Regenstunden gestrichelt außen, Gebete als Punkte, Termine als leere Kreise (ohne Titel) und das gewählte beste Fenster als grüner Bogen. Tippe auf eine Aktivität, um ihr Fenster im Ring zu sehen. Die **Verlässlichkeit** (hoch, mittel, niedrig) richtet sich danach, wie weit das Fenster in der Zukunft liegt und wie hoch das Regenrisiko ist – Wettervorhersagen bleiben Vorhersagen.
 
 ![Ambient-Ruhemodus](./images/ambient-rest.png)
 

@@ -171,6 +171,30 @@
             <div class="item-list" id="cockpitMemoryList"></div>
           </article>
 
+          <!-- Innovation 2026-12: Time-Window Finder & Tageshalo -->
+          <article class="card span-12" data-widget="windows">
+            <div class="card-head">
+              <div>
+                <div class="card-kicker">Zeitfenster-Finder · Tageshalo</div>
+                <h2>Wann passt es heute?</h2>
+              </div>
+            </div>
+            <div class="window-layout">
+              <div class="halo-wrap" id="timeWindowHalo"></div>
+              <div>
+                <div class="window-list" id="timeWindowList"></div>
+                <p class="soft" id="timeWindowMeta"></p>
+                <div class="halo-legend soft" aria-hidden="true">
+                  <span><i class="lg lg-day"></i>Tageslicht</span>
+                  <span><i class="lg lg-rain"></i>Regen ≥ 50 %</span>
+                  <span><i class="lg lg-prayer"></i>Gebet</span>
+                  <span><i class="lg lg-event"></i>Termin</span>
+                  <span><i class="lg lg-window"></i>Bestes Fenster</span>
+                </div>
+              </div>
+            </div>
+          </article>
+
           <!-- Upcoming Events -->
           <article class="card span-6" data-widget="events">
             <div class="card-head">
@@ -180,11 +204,14 @@
               </div>
             </div>
             <div class="item-list" id="eventList"></div>
-            <form class="form-inline" data-kind="event">
-              <input type="datetime-local" name="detail" required aria-label="Terminzeit">
+            <form class="form-inline event-form" data-kind="event">
               <input name="text" placeholder="Neuer Termin …" required maxlength="500" aria-label="Termin">
+              <label class="event-field"><span>Datum</span><input type="date" name="date" required></label>
+              <label class="event-field"><span>Uhrzeit (leer = ganztägig)</span><input type="time" name="time"></label>
+              <input name="location" placeholder="Ort (optional)" maxlength="120" aria-label="Ort">
               <button class="btn-primary" type="submit">Eintragen</button>
             </form>
+            <p class="soft">Ohne Uhrzeit gilt der Termin als ganztägig.</p>
           </article>
 
           <!-- Family Notes Pinnwand -->
@@ -445,6 +472,17 @@
             <button class="btn-primary" id="btnSaveAppearance">Darstellung speichern</button>
           </article>
 
+          <!-- Rest screen content & privacy -->
+          <article class="card span-6" id="restPrivacyCard">
+            <div class="card-kicker">Ruhebildschirm &amp; Privatsphäre</div>
+            <h2>Was Gäste aus der Entfernung sehen</h2>
+            <p class="muted">Der Ruhebildschirm ist für alle im Raum sichtbar. Lege fest, welche Angaben dort erscheinen. Änderungen gelten sofort auf allen Geräten.</p>
+            <label class="switch-row"><span>Nächstes Gebet anzeigen</span><input type="checkbox" data-rest-pref="show_prayer" style="width:24px;height:24px"></label>
+            <label class="switch-row"><span>Nächsten Termin anzeigen</span><input type="checkbox" data-rest-pref="show_event" style="width:24px;height:24px"></label>
+            <label class="switch-row"><span>Termintitel anzeigen (sonst „Privater Termin“)</span><input type="checkbox" data-rest-pref="show_event_title" style="width:24px;height:24px"></label>
+            <label class="switch-row"><span>Ort des Termins anzeigen</span><input type="checkbox" data-rest-pref="show_event_location" style="width:24px;height:24px"></label>
+          </article>
+
           <!-- Spacedesk, Multi-Device Sync & Backup -->
           <article class="card span-6">
             <div class="card-kicker">Heimnetz-Sync, Geräte &amp; Sicherung</div>
@@ -476,10 +514,42 @@
   <!-- Ambient Night / Rest Mode Overlay -->
   <div id="rest" role="dialog" aria-label="Ambient-Ruhemodus (tippen zum Beenden)">
     <div id="restMeta">
-      <span id="restNextPrayer"></span>
-      <span id="restWeather"></span>
+      <div class="rest-weather" id="restWeather" hidden>
+        <span class="rest-weather-icon" id="restWeatherIcon" aria-hidden="true"></span>
+        <span class="rest-weather-temp" id="restWeatherTemp"></span>
+        <span class="rest-weather-text">
+          <span id="restWeatherLabel"></span>
+          <span class="rest-weather-range" id="restWeatherRange"></span>
+        </span>
+      </div>
     </div>
-    <div id="restClock">--:--</div>
+    <div id="restStage">
+      <div id="restClock">--:--</div>
+      <div id="restDate"></div>
+      <div class="rest-cards">
+        <section class="rest-card rest-card-prayer" id="restPrayerCard" aria-label="Gebetszeiten">
+          <div class="rest-prayer-prev" id="restPrayerPrev" hidden>
+            <span class="rest-kicker">Aktuell</span>
+            <span class="rest-prayer-prev-name" id="restPrayerPrevName"></span>
+            <span class="rest-prayer-prev-time" id="restPrayerPrevTime"></span>
+          </div>
+          <div class="rest-kicker">Als Nächstes</div>
+          <div class="rest-prayer-line">
+            <span class="rest-prayer-name" id="restPrayerName">–</span>
+            <span class="rest-prayer-time" id="restPrayerTime"></span>
+          </div>
+          <div class="rest-countdown" id="restPrayerCountdown" aria-live="off"></div>
+          <div class="rest-progress" id="restPrayerProgress" role="progressbar" aria-label="Zeit seit dem letzten Gebet" aria-valuemin="0" aria-valuemax="100" hidden><i></i></div>
+        </section>
+        <section class="rest-card rest-card-event" id="restEventCard" aria-label="Nächster Termin">
+          <div class="rest-kicker">Nächster Termin</div>
+          <div class="rest-event-title" id="restEventTitle">Keine anstehenden Termine</div>
+          <div class="rest-event-time" id="restEventTime"></div>
+          <div class="rest-event-when" id="restEventWhen"></div>
+          <div class="rest-event-location" id="restEventLocation"></div>
+        </section>
+      </div>
+    </div>
     <blockquote id="restQuote"></blockquote>
   </div>
 
@@ -498,6 +568,8 @@
   <script src="/static/js/routines.js"></script>
   <script src="/static/js/memory.js"></script>
   <script src="/static/js/ambient.js"></script>
+  <script src="/static/js/restinfo.js"></script>
+  <script src="/static/js/timewindows.js"></script>
   <script src="/static/js/residents.js"></script>
   <script src="/static/js/app.js"></script>
 </body>

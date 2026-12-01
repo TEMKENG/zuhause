@@ -49,15 +49,20 @@ zuhause/
 │       ├── routines.js       # Feature 3 Renderer & Editor-Modal
 │       ├── memory.js         # Feature 5 Renderer, Completion & History
 │       ├── ambient.js        # Feature 4 Kontext-Engine, Dimmung, Wake Lock & Ruhemodus
-│       └── app.js            # Hauptcontroller, Clock, Prayer Countdown, Settings & Events
+│       ├── restinfo.js       # Nächstes Gebet & nächster Termin (Zeitzonen/DST, Datenschutz, Ruhemodus + Cockpit-Countdown)
+│       ├── timewindows.js    # Zeitfenster-Finder-Karte & Tageshalo (SVG-Ring der nächsten 24 h)
+│       └── app.js            # Hauptcontroller, Clock, Settings & Events
 ├── tests/
 │   ├── test_backend.py       # Python unittest (Unit + HTTP Integration)
+│   ├── test_rest_and_windows.py # Gebet nach Isha, Termin-Datenmodell, Privatsphäre, Zeitfenster-Finder
 │   ├── test_frontend.cjs     # Syntax-Check aller JS-Module & API/Cache-Tests
+│   ├── test_restinfo.cjs     # Ruhemodus-Logik: DST, Zeitzonen, Termine, Datenschutz, 30-h-Langlauf, Tageshalo
 │   └── test_quotes.cjs       # Test der nicht-wiederholenden Pinnwand-Rotation
 └── docs/
     ├── ARCHITECTURE.md       # Systemarchitektur, Datenworkflows & ER-Modell
     ├── USER_GUIDE.md         # Benutzerhandbuch mit Screenshots
     ├── DEVELOPER_GUIDE.md    # Dieses Dokument
+    ├── FEATURE_BACKLOG.md    # Innovationsrunden, Bewertungen & Backlog-Status
     └── images/               # Aktuelle Tablet-Screenshots (1280×800 @2x)
 ```
 
@@ -80,12 +85,12 @@ Fehlender oder falscher Schlüssel liefert `403 Forbidden`. Der Vergleich erfolg
 | `GET` | `/api/health` | Unauthentifizierter Liveness-Check (`{"ok": true, "instance_id": "...", "sync_version": N, "clients": N}`). |
 | `GET` | `/api/events` | Server-Sent Events (SSE) Echtzeit-Stream für Live-Sync (`connected`, `presence`, `sync`). |
 | `GET` | `/api/pairing/qr` | Erzeugt lokal einen ISO/IEC 18004 QR-Code (SVG) inkl. WLAN-URL und `.local`-Kurzname. |
-| `GET` | `/api/dashboard` | Vollständiger aggregierter Cockpit-Snapshot (Settings, Wetter, Gebete, Briefing, Klima, Routinen, Ambient, Memory, Items, Sensoren, spacedesk). |
+| `GET` | `/api/dashboard` | Vollständiger aggregierter Cockpit-Snapshot (Settings, Wetter, Gebete heute `prayer` und morgen `prayer_tomorrow`, Briefing, Klima, `time_windows`, Routinen, Ambient, Memory, Items, Sensoren, spacedesk). |
 | `GET` | `/api/weather` | Aktuelles Wetter, 24h-Stundenverlauf und 5-Tage-Vorhersage für den gespeicherten Standort. |
 | `GET` | `/api/prayer?method=&school=` | Gebetszeiten inkl. Sonnenauf-/untergang (optionale Query-Overrides für Methode & Madhhab). |
 | `GET` | `/api/location/search?q=` | Ortsuche über Open-Meteo Geocoding API. |
-| `GET` / `POST` | `/api/settings` | Einstellungen lesen oder per Deep-Merge aktualisieren (`location`, `prayer`, `spacedesk`, `appearance`). |
-| `GET` / `POST` | `/api/items` | Familien-Einträge (`shop`, `task`, `event`, `note`). `POST` unterstützt Anlegen sowie `{"action":"toggle"|"delete","id":...}`. |
+| `GET` / `POST` | `/api/settings` | Einstellungen lesen oder per Deep-Merge aktualisieren (`location`, `prayer`, `spacedesk`, `appearance`, `network`, `rest_screen`). `rest_screen` kennt nur die Booleans `show_prayer`, `show_event`, `show_event_title`, `show_event_location`. |
+| `GET` / `POST` | `/api/items` | Familien-Einträge (`shop`, `task`, `event`, `note`). `POST` unterstützt Anlegen sowie `{"action":"toggle"|"delete","id":...}`. Termine: `detail` = `JJJJ-MM-TT` (ganztägig) oder `JJJJ-MM-TTTHH:MM` (Ortszeit des Haushalts), optional `location` (≤ 120 Zeichen); ungültige Daten → `400`. `toggle` sagt einen Termin ab bzw. reaktiviert ihn. |
 | `GET` / `POST` | `/api/memories` | Digital Home Memory. `POST` unterstützt `action`: `"save"`, `"complete"` (inkl. `note`), `"delete"`. |
 | `GET` / `POST` | `/api/routines` | Home Routines. `POST` unterstützt `action`: `"save"`, `"toggle"`, `"delete"`. |
 | `GET` / `POST` | `/api/sensors` oder `/api/sensors/reading` | Reale Innensensoren lesen, aktualisieren (`upsert`) oder löschen (`action: "delete"`). |
@@ -149,10 +154,26 @@ python -m py_compile server.py backend/storage.py backend/providers.py backend/s
 # 2. Backend-Unit- & HTTP-Integrationstests
 python -m unittest discover -s tests -v
 
-# 3. Frontend-Tests (Modulsyntax, Offline-Cache, Pinnwand-Rotation)
+# 3. Frontend-Tests (Modulsyntax, Offline-Cache, Pinnwand-Rotation, Ruhemodus-Logik)
 node tests/test_quotes.cjs
 node tests/test_frontend.cjs
+node tests/test_restinfo.cjs
 ```
+
+### Ruhemodus: nächstes Gebet & nächster Termin
+
+- **Eine Berechnung für alles:** `static/js/restinfo.js` liefert Countdown und Auswahl für Ruhemodus *und* Cockpit. Gebetszeiten und Terminzeiten sind Wanduhrzeiten in `settings.location.timezone`; `zonedEpoch()` rechnet sie per `Intl.DateTimeFormat` in absolute Zeitpunkte um (zweifache Offset-Iteration löst Sommerzeitwechsel). Damit stimmt die Anzeige auch, wenn das Tablet in einer anderen Zeitzone eingestellt ist.
+- **Tageswechsel ohne Neuladen:** Der Server liefert die Zeiten für heute (`prayer`) und morgen (`prayer_tomorrow`), beide über `CachedFetcher` zwischengespeichert. Die Auswahl vergleicht absolute Zeitpunkte, daher sind Daten eines Vortages im Offline-Cache harmlos.
+- **Zwei Gebete:** `selectPrayerPair()` liefert das laufende (`current`) und das nächste Gebet (`next`). Fehlt der Nachbartag (z. B. nach Isha ohne `prayer_tomorrow`, etwa bei einem Server mit altem Stand oder offline), werden die Zeiten des angrenzenden bekannten Tages um ±1 Tag verschoben und mit `approx: true` markiert; die Oberfläche zeigt dann „ca. 05:52 Uhr“. Über diesen einen Tag hinaus wird nichts geraten (Strich + „Gebetszeiten werden aktualisiert“). `selectNextPrayer()` bleibt als strikte Variante ohne Näherung erhalten.
+- **Sparsame Aktualisierung:** Der vorhandene Sekunden-Tick in `app.js` ruft `ZuhauseRestInfo.update()` auf. Neu ausgewählt wird das Gebet nur bei neuen Daten oder wenn sein Zeitpunkt erreicht ist, der Termin einmal pro Minute; sekündlich ändert sich nur der Countdown-Text. Neue Daten kommen weiter über den bestehenden 60-s-Abruf, SSE-Live-Sync und das `online`-Ereignis – es gibt keine zusätzliche Polling-Schleife.
+- **Datenmodell:** `items.location` wird beim Start per idempotenter `ALTER TABLE`-Migration ergänzt. `done = 1` bedeutet bei Terminen „abgesagt“.
+
+### Zeitfenster-Finder & Tageshalo (Innovation 2026-12)
+
+- `backend/intelligence.py::find_time_windows(weather, prayer_days, items, now)` ist eine reine Funktion: Aus den stündlichen Prognosen der nächsten 24 h werden Stunden verworfen, die für ein Profil zu nass, zu kalt/heiß, zu dunkel oder durch einen Gebets- bzw. Terminpuffer belegt sind; danach gewinnt die zusammenhängende Folge mit dem besten mittleren Score. Profile stehen in `TIME_WINDOW_PROFILES` und lassen sich dort erweitern. Ohne Fenster wird der häufigste Ausschlussgrund als Text geliefert.
+- `collect_busy_intervals()` ignoriert abgesagte und ganztägige Termine; Termine ohne Dauer zählen als 60 Minuten.
+- `static/js/timewindows.js::buildHaloModel()` übersetzt Snapshot-Daten in Stunden ab „jetzt“ (testbar ohne DOM); `drawHalo()` zeichnet daraus den SVG-Ring. Termine erscheinen dort ohne Titel.
+- Der bestehende Lüftungs-`best_window` in `analyze_climate()` bleibt unverändert; ein späteres Zusammenführen ist im Backlog notiert.
 
 ### Architektur- & Workflow-Referenz
 Siehe [ARCHITECTURE.md](./ARCHITECTURE.md) für alle Mermaid-Diagramme, Sequenzabläufe und das Datenbank-ER-Modell.

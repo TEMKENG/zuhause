@@ -29,6 +29,7 @@ from backend.intelligence import (
     determine_ambient_context,
     enrich_memories,
     evaluate_routines,
+    find_time_windows,
 )
 from backend.lifecycle import ZuhauseHTTPServer, ensure_single_instance
 from backend.providers import (
@@ -75,6 +76,23 @@ def is_local_lan_client(client_ip: str, forwarded_for: str = "") -> bool:
     if isinstance(addr, ipaddress.IPv4Address) and addr in CGNAT_NET:
         return False
     return bool(addr.is_private)
+
+
+def location_today(timezone_name: Any, now: Optional[datetime.datetime] = None) -> datetime.date:
+    """Return today's date in the household's time zone.
+
+    ``now`` given by callers (tests) is treated as household-local already.
+    Falls back to the server clock when the IANA database is unavailable
+    (e.g. Windows without the optional ``tzdata`` package).
+    """
+    if now is not None:
+        return now.date()
+    try:
+        from zoneinfo import ZoneInfo
+
+        return datetime.datetime.now(ZoneInfo(str(timezone_name or "Europe/Berlin"))).date()
+    except Exception:
+        return datetime.date.today()
 
 
 class AppContext:
@@ -133,6 +151,7 @@ class AppContext:
         settings: Dict[str, Any],
         method_override: Optional[str] = None,
         school_override: Optional[str] = None,
+        date: Optional[datetime.date] = None,
     ) -> Dict[str, Any]:
         loc = settings["location"]
         p_cfg = settings["prayer"]
@@ -145,6 +164,7 @@ class AppContext:
                 method=method,
                 school=school,
                 timezone=str(loc.get("timezone") or "Europe/Berlin"),
+                date=date,
             )
             return {"ok": True, "data": data, "error": None}
         except ValueError as exc:
@@ -153,8 +173,9 @@ class AppContext:
             return {"ok": False, "data": None, "error": "Gebetszeiten-Dienst momentan nicht erreichbar"}
 
     def build_dashboard_snapshot(self, now: Optional[datetime.datetime] = None) -> Dict[str, Any]:
-        now = now or datetime.datetime.now()
         settings = self.storage.get_settings()
+        today_override = now
+        now = now or datetime.datetime.now()
         items = self.storage.list_items()
         raw_memories = self.storage.list_memories()
         memories = enrich_memories(raw_memories, now.date())
@@ -162,11 +183,17 @@ class AppContext:
         sensors = self.storage.list_sensors()
 
         weather_res = self.get_weather_safe(settings)
-        prayer_res = self.get_prayer_safe(settings)
+        # Prayer days follow the household's time zone, not the server clock.
+        today = location_today(settings["location"].get("timezone"), today_override)
+        prayer_res = self.get_prayer_safe(settings, date=today)
+        # Tomorrow's timings give the exact Fajr after Isha and keep the rest
+        # screen correct across midnight while offline.
+        tomorrow_res = self.get_prayer_safe(settings, date=today + datetime.timedelta(days=1))
         weather = weather_res["data"]
         prayer = prayer_res["data"]
+        prayer_tomorrow = tomorrow_res["data"]
 
-        prayer_state = compute_prayer_state(prayer, now)
+        prayer_state = compute_prayer_state(prayer, now, prayer_tomorrow)
         briefing = build_daily_briefing(
             weather=weather,
             prayer_data=prayer,
@@ -176,6 +203,7 @@ class AppContext:
             now=now,
         )
         climate = analyze_climate(weather=weather, sensors=sensors, now=now)
+        time_windows = find_time_windows(weather, [prayer, prayer_tomorrow], items, now=now)
         active_routines = evaluate_routines(routines=routines, weather=weather, prayer_data=prayer, now=now)
         ambient = determine_ambient_context(
             settings=settings,
@@ -202,9 +230,11 @@ class AppContext:
             "weather_error": weather_res["error"],
             "prayer": prayer,
             "prayer_error": prayer_res["error"],
+            "prayer_tomorrow": prayer_tomorrow,
             "prayer_state": prayer_state,
             "briefing": briefing,
             "climate": climate,
+            "time_windows": time_windows,
             "routines": routines,
             "active_routines": active_routines,
             "ambient": ambient,
@@ -496,6 +526,7 @@ def make_handler(ctx: AppContext):
                             str(body.get("kind", "")),
                             str(body.get("text", "")),
                             str(body.get("detail", "")),
+                            str(body.get("location", "")),
                         )
                     ctx.sync_bus.publish("items", origin=origin)
                     return self.send_payload({"ok": True})

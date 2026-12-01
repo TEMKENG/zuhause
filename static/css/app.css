@@ -703,54 +703,221 @@ main {
   animation: fadeIn 0.25s ease;
 }
 
-/* Ambient Night / Rest Mode Overlay */
+/* Ambient Night / Rest Mode Overlay
+   Hierarchy: 1 clock + date, 2 next prayer, 3 next appointment, 4 weather. */
 #rest {
+  --rest-bg: radial-gradient(ellipse at 60% 30%, #191f38 0%, #050812 58%, #020308 100%);
+  --rest-clock: #d6b296;
+  --rest-text: #e6dcd2;
+  --rest-muted: #8f9cba;
+  --rest-accent: #ffc39e;
+  --rest-card: rgba(22, 29, 52, 0.55);
+  --rest-card-border: rgba(214, 178, 150, 0.18);
+  --rest-track: rgba(214, 178, 150, 0.16);
   display: none;
   position: fixed;
   inset: 0;
   z-index: 50;
   cursor: pointer;
   overflow: hidden;
-  background: radial-gradient(ellipse at 60% 30%, #191f38 0%, #050812 58%, #020308 100%);
+  flex-direction: column;
+  align-items: center;
+  gap: clamp(8px, 2vh, 24px);
+  padding: clamp(16px, 3vh, 32px) clamp(16px, 4vw, 48px) clamp(16px, 4vh, 40px);
+  background: var(--rest-bg);
+  color: var(--rest-text);
+}
+body[data-theme="light"] #rest {
+  --rest-bg: radial-gradient(ellipse at 60% 30%, #fbf8f2 0%, #efe9de 62%, #e5ddcf 100%);
+  --rest-clock: #8a4a2a;
+  --rest-text: #1d2436;
+  --rest-muted: #5b667e;
+  --rest-accent: #b45a2c;
+  --rest-card: rgba(255, 255, 255, 0.62);
+  --rest-card-border: rgba(138, 74, 42, 0.16);
+  --rest-track: rgba(138, 74, 42, 0.14);
+}
+body[data-theme="light"] #rest .restStar { display: none; }
+#restMeta {
+  align-self: stretch;
+  display: flex;
+  justify-content: flex-end;
+  color: var(--rest-muted);
+  z-index: 2;
+}
+/* Weather must be readable from across the room (tablet on the wall). */
+.rest-weather {
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 1.4vw, 16px);
+  color: var(--rest-text);
+}
+.rest-weather[hidden] { display: none; }
+.rest-weather-icon { font-size: clamp(36px, min(7vw, 8vh), 76px); line-height: 1; }
+.rest-weather-temp {
+  font-size: clamp(48px, min(9.5vw, 11vh), 104px);
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.rest-weather-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: clamp(18px, 2.6vw, 28px);
+  line-height: 1.2;
+}
+.rest-weather-range { color: var(--rest-muted); white-space: pre; }
+.rest-weather-range:empty { display: none; }
+#restStage {
+  flex: 1;
+  width: 100%;
+  max-width: 1100px;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  transition: transform 20s ease-in-out;
+  z-index: 2;
 }
 #restClock {
-  position: absolute;
   font-family: var(--font-sans);
-  font-size: clamp(72px, 19vw, 220px);
+  font-size: clamp(72px, min(17vw, 22vh), 210px);
   font-weight: 200;
-  letter-spacing: -0.06em;
-  color: #d6b296;
+  line-height: 1;
+  letter-spacing: -0.05em;
+  color: var(--rest-clock);
   font-variant-numeric: tabular-nums;
-  text-shadow: 0 14px 36px rgba(0, 0, 0, 0.85);
-  transition: left 10s ease-in-out, top 10s ease-in-out;
-  z-index: 2;
 }
-#restMeta {
-  position: absolute;
-  top: 28px;
-  left: 32px;
-  right: 32px;
+#restDate {
+  margin-top: 6px;
+  font-size: clamp(17px, 2.4vw, 28px);
+  color: var(--rest-muted);
+}
+.rest-cards {
+  width: 100%;
+  margin-top: clamp(16px, 4vh, 44px);
+  display: grid;
+  grid-template-columns: 1.15fr 1fr;
+  gap: clamp(12px, 2vw, 24px);
+}
+.rest-card {
+  min-width: 0;
+  padding: clamp(14px, 2.4vh, 26px) clamp(16px, 2.4vw, 30px);
+  border-radius: 22px;
+  background: var(--rest-card);
+  border: 1px solid var(--rest-card-border);
+  overflow-wrap: anywhere;
+}
+.rest-card[hidden] { display: none; }
+.rest-cards:has(> .rest-card[hidden]) { grid-template-columns: 1fr; }
+.rest-kicker {
+  font-size: clamp(12px, 1.3vw, 15px);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--rest-muted);
+}
+.rest-prayer-prev {
   display: flex;
-  justify-content: space-between;
-  color: #8291b0;
-  font-size: 15px;
-  z-index: 2;
+  justify-content: center;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 0.6em;
+  padding-bottom: clamp(8px, 1.4vh, 14px);
+  margin-bottom: clamp(8px, 1.4vh, 14px);
+  border-bottom: 1px solid var(--rest-card-border);
+  font-size: clamp(20px, 2.8vw, 32px);
 }
+.rest-prayer-prev[hidden] { display: none; }
+.rest-prayer-prev-name { font-weight: 500; }
+.rest-prayer-prev-time { color: var(--rest-muted); font-variant-numeric: tabular-nums; }
+.rest-prayer-line {
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 0.5em;
+  margin-top: 6px;
+}
+.rest-prayer-name {
+  font-size: clamp(32px, 5vw, 60px);
+  font-weight: 600;
+  color: var(--rest-accent);
+}
+.rest-prayer-time {
+  font-size: clamp(24px, 3.4vw, 42px);
+  font-variant-numeric: tabular-nums;
+}
+.rest-countdown {
+  margin-top: 4px;
+  font-size: clamp(18px, 2.4vw, 28px);
+  font-variant-numeric: tabular-nums;
+  color: var(--rest-muted);
+}
+.rest-progress {
+  height: 4px;
+  margin: 14px auto 0;
+  max-width: 320px;
+  border-radius: 4px;
+  background: var(--rest-track);
+  overflow: hidden;
+}
+.rest-progress[hidden] { display: none; }
+.rest-progress > i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--rest-accent);
+  opacity: 0.7;
+  transition: width 1s linear;
+}
+.rest-event-title {
+  margin-top: 8px;
+  font-size: clamp(22px, 3vw, 36px);
+  font-weight: 500;
+}
+.rest-event-time {
+  margin-top: 2px;
+  font-size: clamp(20px, 2.6vw, 30px);
+  font-variant-numeric: tabular-nums;
+}
+.rest-event-when,
+.rest-event-location {
+  margin-top: 4px;
+  font-size: clamp(15px, 1.8vw, 20px);
+  color: var(--rest-muted);
+}
+.rest-event-time:empty, .rest-event-when:empty, .rest-event-location:empty { display: none; }
 #restQuote {
-  position: absolute;
-  left: 10%;
-  width: 80%;
-  bottom: 8%;
+  width: min(80%, 900px);
   margin: 0;
   text-align: center;
   font-family: var(--font-serif);
-  font-size: clamp(20px, 3vw, 42px);
+  font-size: clamp(18px, 2.4vw, 32px);
   line-height: 1.38;
-  color: #d8c7b8;
+  color: var(--rest-muted);
   transition: opacity 0.7s ease;
   z-index: 2;
 }
 #restQuote:empty { display: none; }
+@media (orientation: portrait), (max-width: 760px) {
+  .rest-cards { grid-template-columns: 1fr; max-width: 560px; margin-left: auto; margin-right: auto; }
+}
+@media (orientation: portrait) {
+  /* Portrait tablets have height to spare: a larger clock reads better from afar. */
+  #restClock { font-size: clamp(72px, min(22vw, 18vh), 210px); }
+}
+@media (orientation: landscape) and (max-height: 700px) {
+  .rest-cards { margin-top: 12px; }
+  #restDate { margin-top: 2px; }
+}
+@media (max-height: 660px) {
+  #restQuote { display: none; }
+  .rest-cards { margin-top: 12px; }
+}
 .restStar {
   position: absolute;
   width: 3px; height: 3px;
@@ -877,3 +1044,70 @@ footer a { color: var(--accent); text-decoration: none; }
   margin: 0.5rem 0;
   overflow-wrap: anywhere;
 }
+
+/* Innovation 2026-12: Zeitfenster-Finder & Tageshalo */
+.window-layout {
+  display: grid;
+  grid-template-columns: minmax(200px, 280px) 1fr;
+  gap: 22px;
+  align-items: center;
+}
+.halo-wrap { width: 100%; max-width: 280px; margin: 0 auto; }
+.halo-svg { width: 100%; height: auto; display: block; overflow: visible; }
+.halo-track { fill: none; stroke: var(--border); stroke-width: 10; }
+.halo-day { fill: none; stroke: var(--accent); stroke-opacity: 0.38; stroke-width: 10; }
+.halo-rain { fill: none; stroke: var(--intel); stroke-width: 4; stroke-dasharray: 3 3; opacity: 0.8; }
+.halo-window { fill: none; stroke: var(--ok); stroke-width: 7; stroke-linecap: round; }
+.halo-prayer { fill: var(--accent); }
+.halo-event { fill: var(--surface-solid); stroke: var(--text); stroke-width: 2; }
+.halo-now { stroke: var(--text); stroke-width: 2.5; stroke-linecap: round; }
+.halo-label { font-size: 9px; fill: var(--text-muted); }
+.halo-tick { font-size: 9px; fill: var(--text-soft); }
+.halo-center { font-size: 12px; fill: var(--text-muted); }
+.window-list { display: grid; gap: 10px; }
+.window-row {
+  display: grid;
+  justify-content: stretch;
+  justify-items: start;
+  align-items: start;
+  gap: 3px;
+  text-align: left;
+  width: 100%;
+  padding: 12px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface-elevated);
+  color: var(--text);
+  cursor: pointer;
+  min-height: 44px;
+  overflow-wrap: anywhere;
+}
+.window-row.active { border-color: var(--ok); box-shadow: inset 4px 0 0 var(--ok); }
+.window-row.unavailable strong { color: var(--text-muted); }
+.window-when { color: var(--text); font-variant-numeric: tabular-nums; }
+.window-confidence { font-size: 12px; color: var(--text-soft); }
+.window-confidence.conf-hoch { color: var(--ok); }
+.window-confidence.conf-niedrig { color: var(--warn); }
+.halo-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 12px; margin-top: 8px; }
+.halo-legend .lg { display: inline-block; width: 12px; height: 6px; border-radius: 3px; margin-right: 6px; vertical-align: middle; }
+.lg-day { background: var(--accent); opacity: 0.5; }
+.lg-rain { background: repeating-linear-gradient(90deg, var(--intel) 0 3px, transparent 3px 6px); }
+.lg-prayer { background: var(--accent); width: 8px !important; height: 8px !important; border-radius: 50% !important; }
+.lg-event { border: 2px solid var(--text); width: 8px !important; height: 8px !important; border-radius: 50% !important; }
+.lg-window { background: var(--ok); }
+.event-form input[name="text"] { flex: 2 1 180px; }
+.event-form input[name="location"] { flex: 1 1 140px; }
+@media (max-width: 760px) {
+  .window-layout { grid-template-columns: 1fr; }
+}
+.event-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1 1 150px;
+  min-width: 0;
+  font-size: 12px;
+  color: var(--text-soft);
+}
+.event-form { align-items: flex-end; }
+.event-field input { width: 100%; flex: 0 0 auto; }
