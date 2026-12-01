@@ -48,8 +48,14 @@ def _time_in_window(now_time: datetime.time, start_str: str, end_str: str) -> bo
 def compute_prayer_state(
     prayer_data: Optional[Dict[str, Any]],
     now: Optional[datetime.datetime] = None,
+    tomorrow_data: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
-    """Determine current prayer, next prayer, and remaining seconds."""
+    """Determine current prayer, next prayer, and remaining seconds.
+
+    After Isha the next prayer is tomorrow's Fajr. When ``tomorrow_data`` holds
+    tomorrow's timings, its real Fajr time is used; otherwise today's Fajr time
+    serves as an approximation for the following morning.
+    """
     now = now or datetime.datetime.now()
     if not prayer_data or not prayer_data.get("timings"):
         return {
@@ -80,18 +86,21 @@ def compute_prayer_state(
             next_name = name
             next_dt = dt
 
+    next_time = timings.get(next_name) if next_name else None
     if next_name is None:
         # All prayers for today have passed -> next is tomorrow's Fajr
-        fajr_tomorrow = _parse_hhmm(timings.get("Fajr", ""), now.date() + datetime.timedelta(days=1))
+        tomorrow_timings = (tomorrow_data or {}).get("timings") or {}
+        fajr_str = tomorrow_timings.get("Fajr") or timings.get("Fajr", "")
         next_name = "Fajr"
-        next_dt = fajr_tomorrow
+        next_time = fajr_str or None
+        next_dt = _parse_hhmm(fajr_str, now.date() + datetime.timedelta(days=1))
 
     seconds_until = max(0, int((next_dt - now).total_seconds())) if next_dt else None
     return {
         "available": True,
         "current": current_name,
         "next": next_name,
-        "next_time": timings.get(next_name),
+        "next_time": next_time,
         "seconds_until_next": seconds_until,
         "passed": passed,
         "sunrise": timings.get("Sunrise"),
@@ -602,4 +611,266 @@ def determine_ambient_context(
         "auto": auto_enabled and override == "auto",
         "suggested_dim": suggested_dim,
         "alerts": urgent_banners,
+    }
+
+
+# ---------------------------------------------------------------------------
+# Innovation 2026-12: Time-Window Finder ("Zeitfenster-Finder")
+# ---------------------------------------------------------------------------
+#
+# Combines data the household already has (hourly forecast, daylight, prayer
+# times, timed appointments) into one concrete suggestion per activity:
+# "Wäsche draußen: 10–13 Uhr". Purely deterministic, no cloud, no new schema.
+
+TIME_WINDOW_PROFILES: List[Dict[str, Any]] = [
+    {
+        "key": "laundry",
+        "label": "Wäsche draußen trocknen",
+        "hours": 3,
+        "daylight": True,
+        "max_rain_pct": 20,
+        "min_temp_c": 8.0,
+        "max_temp_c": 40.0,
+        "ideal_temp_c": 22.0,
+    },
+    {
+        "key": "walk",
+        "label": "Spaziergang",
+        "hours": 1,
+        "daylight": True,
+        "max_rain_pct": 30,
+        "min_temp_c": -5.0,
+        "max_temp_c": 31.0,
+        "ideal_temp_c": 18.0,
+    },
+    {
+        "key": "errand",
+        "label": "Erledigung zu Fuß",
+        "hours": 1,
+        "daylight": False,
+        "earliest_hour": 7,
+        "latest_hour": 20,
+        "max_rain_pct": 40,
+        "min_temp_c": -10.0,
+        "max_temp_c": 34.0,
+        "ideal_temp_c": 16.0,
+    },
+]
+
+# Minutes kept free around a prayer; minutes blocked around an appointment.
+PRAYER_BUFFER_BEFORE = 10
+PRAYER_BUFFER_AFTER = 20
+EVENT_BUFFER_BEFORE = 30
+EVENT_DEFAULT_DURATION = 60
+
+_REASON_TEXT: Dict[str, str] = {
+    "rain": "Regen in allen passenden Stunden der nächsten 24 Std.",
+    "temperature": "Die Temperaturen passen in den nächsten 24 Std. nicht.",
+    "dark": "Kein ausreichend langes Tageslicht-Fenster bis morgen.",
+    "hours": "Kein passendes Fenster zu üblichen Tageszeiten.",
+    "prayer": "Gebetszeiten lassen kein ausreichend langes Fenster frei.",
+    "event": "Termine lassen kein ausreichend langes Fenster frei.",
+    "data": "Wetterdaten unvollständig.",
+}
+
+
+def _parse_iso_minute(value: Any) -> Optional[datetime.datetime]:
+    try:
+        return datetime.datetime.strptime(str(value or "")[:16], "%Y-%m-%dT%H:%M")
+    except ValueError:
+        return None
+
+
+def collect_busy_intervals(
+    prayer_days: List[Optional[Dict[str, Any]]],
+    items: List[Dict[str, Any]],
+) -> List[Dict[str, Any]]:
+    """Intervals that should stay free: prayers (with buffer) and timed appointments.
+
+    Cancelled and all-day appointments do not block time; an appointment
+    without known duration is assumed to last ``EVENT_DEFAULT_DURATION`` minutes.
+    """
+    busy: List[Dict[str, Any]] = []
+    for day in prayer_days:
+        if not day or not day.get("timings"):
+            continue
+        try:
+            base = datetime.date.fromisoformat(str(day.get("date", ""))[:10])
+        except ValueError:
+            continue
+        for name in PRAYER_ORDER:
+            at = _parse_hhmm(day["timings"].get(name, ""), base)
+            if at:
+                busy.append({
+                    "kind": "prayer",
+                    "label": name,
+                    "at": at,
+                    "start": at - datetime.timedelta(minutes=PRAYER_BUFFER_BEFORE),
+                    "end": at + datetime.timedelta(minutes=PRAYER_BUFFER_AFTER),
+                })
+    for item in items:
+        if item.get("kind") != "event" or item.get("done"):
+            continue
+        detail = str(item.get("detail", ""))
+        start = _parse_iso_minute(detail) if len(detail) >= 16 else None
+        if not start:
+            continue  # all-day or malformed: no blocking interval
+        busy.append({
+            "kind": "event",
+            "label": "Termin",
+            "at": start,
+            "start": start - datetime.timedelta(minutes=EVENT_BUFFER_BEFORE),
+            "end": start + datetime.timedelta(minutes=EVENT_DEFAULT_DURATION),
+        })
+    return busy
+
+
+def _daylight_ranges(weather: Optional[Dict[str, Any]]) -> Dict[str, tuple]:
+    ranges: Dict[str, tuple] = {}
+    for day in (weather or {}).get("daily") or []:
+        rise = _parse_iso_minute(day.get("sunrise"))
+        sset = _parse_iso_minute(day.get("sunset"))
+        if rise and sset:
+            ranges[str(day.get("date", ""))[:10]] = (rise, sset)
+    return ranges
+
+
+def _hour_score(profile: Dict[str, Any], hour: Dict[str, Any]) -> float:
+    rain = float(hour.get("precipitation_probability") or 0)
+    temp = float(hour["temperature_c"])
+    rh = hour.get("humidity_pct")
+    score = 100.0 - rain * 0.8 - abs(temp - profile["ideal_temp_c"]) * 1.5
+    if profile["key"] == "laundry" and rh is not None:
+        score -= max(0.0, float(rh) - 50.0) * 0.6  # dry air dries laundry faster
+    return score
+
+
+def _hour_blocker(
+    profile: Dict[str, Any],
+    hour: Dict[str, Any],
+    start: datetime.datetime,
+    end: datetime.datetime,
+    daylight: Dict[str, tuple],
+    busy: List[Dict[str, Any]],
+) -> Optional[str]:
+    """Return why an hour is unusable for the profile, or None when usable."""
+    if hour.get("temperature_c") is None:
+        return "data"
+    rain_pct = float(hour.get("precipitation_probability") or 0)
+    rain_mm = float(hour.get("precipitation_mm") or 0)
+    if rain_pct > profile["max_rain_pct"] or rain_mm > 0.1:
+        return "rain"
+    temp = float(hour["temperature_c"])
+    if temp < profile["min_temp_c"] or temp > profile["max_temp_c"]:
+        return "temperature"
+    if profile.get("daylight"):
+        rng = daylight.get(start.date().isoformat())
+        if not rng or start < rng[0] - datetime.timedelta(minutes=15) or end > rng[1] + datetime.timedelta(minutes=15):
+            return "dark"
+    if "earliest_hour" in profile and not (profile["earliest_hour"] <= start.hour < profile["latest_hour"]):
+        return "hours"
+    for b in busy:
+        if b["start"] < end and b["end"] > start:
+            return b["kind"]
+    return None
+
+
+def find_time_windows(
+    weather: Optional[Dict[str, Any]],
+    prayer_days: List[Optional[Dict[str, Any]]],
+    items: List[Dict[str, Any]],
+    now: Optional[datetime.datetime] = None,
+    profiles: Optional[List[Dict[str, Any]]] = None,
+) -> Dict[str, Any]:
+    """Find the best upcoming time window per activity profile.
+
+    Works on whole forecast hours within the next 24 hours (an hour that is
+    more than 10 minutes under way is skipped). An hour is usable when rain,
+    temperature and daylight fit the profile and it does not overlap a prayer
+    buffer or a timed appointment. Among all runs of ``profile["hours"]``
+    consecutive usable hours the run with the best mean score wins; ties go to
+    the earlier run. Confidence reflects forecast distance and rain risk
+    instead of pretending minute precision.
+    """
+    now = now or datetime.datetime.now()
+    profiles = profiles or TIME_WINDOW_PROFILES
+    hourly = (weather or {}).get("hourly") or []
+    busy = collect_busy_intervals(prayer_days, items)
+    busy_out = [
+        {"kind": b["kind"], "label": b["label"], "at": b["at"].strftime("%Y-%m-%dT%H:%M")}
+        for b in busy
+        if now - datetime.timedelta(hours=1) <= b["at"] <= now + datetime.timedelta(hours=24)
+    ]
+    if not hourly:
+        return {
+            "available": False,
+            "reason": "Keine stündliche Wettervorhersage verfügbar.",
+            "stale": False,
+            "windows": [],
+            "busy": busy_out,
+        }
+
+    daylight = _daylight_ranges(weather)
+    hours: List[Dict[str, Any]] = []
+    for h in hourly[:24]:
+        start = _parse_iso_minute(h.get("time"))
+        if not start or start < now - datetime.timedelta(minutes=10):
+            continue
+        hours.append({"raw": h, "start": start, "end": start + datetime.timedelta(hours=1)})
+
+    windows: List[Dict[str, Any]] = []
+    for profile in profiles:
+        n = int(profile["hours"])
+        blockers = [_hour_blocker(profile, h["raw"], h["start"], h["end"], daylight, busy) for h in hours]
+        best: Optional[Dict[str, Any]] = None
+        for i in range(0, len(hours) - n + 1):
+            if any(blockers[i:i + n]):
+                continue
+            run = hours[i:i + n]
+            if any(run[k + 1]["start"] != run[k]["end"] for k in range(n - 1)):
+                continue
+            score = sum(_hour_score(profile, h["raw"]) for h in run) / n
+            if best is None or score > best["score"] + 1e-9:
+                best = {"score": score, "run": run}
+
+        base = {"key": profile["key"], "label": profile["label"], "hours": n}
+        if best is None:
+            found = [b for b in blockers if b]
+            dominant = max(set(found), key=found.count) if found else "data"
+            base.update({"available": False, "reason": _REASON_TEXT.get(dominant, _REASON_TEXT["data"])})
+            windows.append(base)
+            continue
+
+        run = best["run"]
+        max_rain = max(int(h["raw"].get("precipitation_probability") or 0) for h in run)
+        temps = [float(h["raw"]["temperature_c"]) for h in run]
+        lead_h = (run[0]["start"] - now).total_seconds() / 3600.0
+        if max_rain <= 10 and lead_h <= 6:
+            confidence = "hoch"
+        elif max_rain <= 25 and lead_h <= 14:
+            confidence = "mittel"
+        else:
+            confidence = "niedrig"
+        start_dt, end_dt = run[0]["start"], run[-1]["end"]
+        day_word = "Heute" if start_dt.date() == now.date() else "Morgen"
+        base.update({
+            "available": True,
+            "start": start_dt.strftime("%Y-%m-%dT%H:%M"),
+            "end": end_dt.strftime("%Y-%m-%dT%H:%M"),
+            "temp_min_c": round(min(temps)),
+            "temp_max_c": round(max(temps)),
+            "max_rain_pct": max_rain,
+            "confidence": confidence,
+            "summary": (
+                f"{day_word} {start_dt.strftime('%H:%M')}–{end_dt.strftime('%H:%M')} Uhr · "
+                f"{round(min(temps))}–{round(max(temps))} °C · Regen höchstens {max_rain} %"
+            ),
+        })
+        windows.append(base)
+
+    return {
+        "available": True,
+        "stale": bool((weather or {}).get("stale")),
+        "windows": windows,
+        "busy": busy_out,
     }

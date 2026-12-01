@@ -191,6 +191,38 @@ stateDiagram-v2
 
 ---
 
+### 2.7 Ruhemodus: nächstes Gebet & nächster Termin
+
+```mermaid
+flowchart LR
+    Snap["/api/dashboard
+prayer (heute) · prayer_tomorrow · items · settings.rest_screen"] --> RI["restinfo.js
+zonedEpoch() je Haushalts-Zeitzone"]
+    Tick["app.js Sekunden-Tick"] --> RI
+    RI -->|"nur bei neuen Daten / Ziel erreicht"| NP["selectNextPrayer()"]
+    RI -->|"1× pro Minute"| NE["selectNextEvent()
+(ohne abgesagte & vergangene)"]
+    NP --> Rest["Ruhemodus-Karten & Cockpit-Countdown"]
+    NE --> Priv["presentEvent()
+Titel/Ort je Privatsphäre"] --> Rest
+```
+
+### 2.8 Zeitfenster-Finder & Tageshalo
+
+```mermaid
+flowchart LR
+    W["Open-Meteo hourly + daily
+(Regen, Temperatur, Sonne)"] --> F["find_time_windows()"]
+    P["Gebetszeiten heute + morgen
+(Puffer −10/+20 Min.)"] --> F
+    E["Termine mit Uhrzeit
+(−30 Min./+60 Min.)"] --> F
+    F --> S["Snapshot time_windows
+(Fenster je Profil, Gründe, busy)"]
+    S --> H["timewindows.js
+Karte + Tageshalo-Ring"]
+```
+
 ## 3. Datenbank-Entitätsmodell (`family.sqlite`)
 
 ```mermaid
@@ -199,11 +231,12 @@ erDiagram
         INTEGER id PK
         TEXT kind "shop | task | event | note"
         TEXT text
-        TEXT detail
-        INTEGER done
+        TEXT detail "Termin: JJJJ-MM-TT oder JJJJ-MM-TTTHH:MM"
+        TEXT location "nur Termine"
+        INTEGER done "Termin: abgesagt"
     }
     settings {
-        TEXT key PK "location | prayer | spacedesk | appearance"
+        TEXT key PK "location | prayer | spacedesk | network | appearance | rest_screen"
         TEXT value "JSON"
         TEXT updated_at
     }

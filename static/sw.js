@@ -1,5 +1,5 @@
 /* Zuhause. Service Worker — App Shell Cache + Network-First API */
-var CACHE_NAME = "zuhause-shell-v4";
+var CACHE_NAME = "zuhause-shell-v5";
 var SHELL_ASSETS = [
   "/",
   "/manifest.webmanifest",
@@ -12,6 +12,8 @@ var SHELL_ASSETS = [
   "/static/js/routines.js",
   "/static/js/memory.js",
   "/static/js/ambient.js",
+  "/static/js/restinfo.js",
+  "/static/js/timewindows.js",
   "/static/js/residents.js",
   "/static/js/app.js"
 ];

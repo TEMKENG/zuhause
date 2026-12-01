@@ -7,6 +7,12 @@
   var wakeLockSentinel = null;
   var currentItems = [];
 
+  /** The rest overlay is visible whenever it is not explicitly hidden. */
+  function isVisible(restEl) {
+    var d = restEl && restEl.style.display;
+    return Boolean(d) && d !== "none";
+  }
+
   function applyContext(ambient, appearance) {
     var API = global.ZuhauseAPI;
     var $ = API.$;
@@ -35,7 +41,7 @@
   function setItems(items) {
     currentItems = items || [];
     var restEl = global.ZuhauseAPI.$("rest");
-    if (restEl && restEl.style.display === "block" && lastRestNote !== null) {
+    if (restEl && isVisible(restEl) && lastRestNote !== null) {
       var exists = currentItems.some(function (i) { return i.kind === "note" && i.id === lastRestNote; });
       if (!exists) showRestNote();
     }
@@ -44,7 +50,7 @@
   function showRestNote() {
     var restEl = global.ZuhauseAPI.$("rest");
     var quoteEl = global.ZuhauseAPI.$("restQuote");
-    if (!restEl || restEl.style.display !== "block" || !quoteEl) return;
+    if (!restEl || !isVisible(restEl) || !quoteEl) return;
 
     var notes = currentItems.filter(function (i) { return i.kind === "note" && i.text && i.text.trim(); });
     if (!notes.length) {
@@ -65,23 +71,24 @@
     }, 650);
   }
 
+  /**
+   * Burn-in protection: slowly drift the whole rest stage (clock + cards) by a
+   * few percent. Unlike free wandering, the layout keeps its hierarchy and the
+   * cards never overlap the clock or leave the screen.
+   */
   function moveRestClock() {
     var restEl = global.ZuhauseAPI.$("rest");
-    var clockEl = global.ZuhauseAPI.$("restClock");
-    if (!restEl || restEl.style.display !== "block" || !clockEl) return;
-    var w = window.innerWidth;
-    var h = window.innerHeight;
-    var margin = 28;
-    var xMax = Math.max(0, w - clockEl.offsetWidth - 2 * margin);
-    var yMax = Math.max(0, h * 0.56 - clockEl.offsetHeight - 2 * margin);
-    clockEl.style.left = (margin + Math.random() * xMax) + "px";
-    clockEl.style.top = (margin + 42 + Math.random() * yMax) + "px";
+    var stage = global.ZuhauseAPI.$("restStage");
+    if (!restEl || !isVisible(restEl) || !stage) return;
+    var dx = (Math.random() * 2 - 1) * 2.5;
+    var dy = (Math.random() * 2 - 1) * 1;
+    stage.style.transform = "translate(" + dx.toFixed(2) + "vw, " + dy.toFixed(2) + "vh)";
   }
 
   function enterRestMode() {
     var restEl = global.ZuhauseAPI.$("rest");
     if (!restEl) return;
-    restEl.style.display = "block";
+    restEl.style.display = "flex";
     document.dispatchEvent(new CustomEvent("zuhause:rest", { detail: true }));
     showRestNote();
     moveRestClock();
@@ -132,6 +139,7 @@
     exitRestMode: exitRestMode,
     requestWakeLock: requestWakeLock,
     initStars: initStars,
+    isRestVisible: function () { return isVisible(global.ZuhauseAPI.$("rest")); },
     _getLastRestNote: function () { return lastRestNote; }
   };
 })(window);

@@ -42,6 +42,13 @@ DEFAULT_SETTINGS: Dict[str, Any] = {
     "network": {
         "lan_only": True,
     },
+    # Privacy controls for the rest screen, which guests can see from afar.
+    "rest_screen": {
+        "show_prayer": True,
+        "show_event": True,
+        "show_event_title": True,
+        "show_event_location": True,
+    },
     "appearance": {
         "theme": "dark",
         "ambient_auto": True,
@@ -119,6 +126,21 @@ def utc_now_iso() -> str:
 
 def local_today_iso() -> str:
     return datetime.date.today().isoformat()
+
+
+def normalize_event_start(value: str) -> str:
+    """Validate an event start: ``YYYY-MM-DD`` (all-day) or ``YYYY-MM-DDTHH:MM``.
+
+    The value is a wall-clock time in the household's configured time zone.
+    """
+    raw = str(value or "").strip()
+    try:
+        if len(raw) == 10:
+            return datetime.date.fromisoformat(raw).isoformat()
+        parsed = datetime.datetime.strptime(raw[:16], "%Y-%m-%dT%H:%M")
+        return parsed.strftime("%Y-%m-%dT%H:%M")
+    except ValueError:
+        raise ValueError("Termin benötigt ein Datum (JJJJ-MM-TT) und optional eine Uhrzeit") from None
 
 
 def deep_merge(base: Dict[str, Any], override: Dict[str, Any]) -> Dict[str, Any]:
@@ -248,6 +270,10 @@ class Storage:
                 )
                 """
             )
+            # Additive migration: events may carry an optional place.
+            item_columns = {row[1] for row in db.execute("PRAGMA table_info(items)").fetchall()}
+            if "location" not in item_columns:
+                db.execute("ALTER TABLE items ADD COLUMN location TEXT NOT NULL DEFAULT ''")
             # Seed default routines once if table is empty.
             count = db.execute("SELECT COUNT(*) FROM routines").fetchone()[0]
             if count == 0:
@@ -276,17 +302,21 @@ class Storage:
             rows = db.execute("SELECT * FROM items ORDER BY done, detail, id DESC").fetchall()
             return [dict(r) for r in rows]
 
-    def add_item(self, kind: str, text: str, detail: str = "") -> int:
+    def add_item(self, kind: str, text: str, detail: str = "", location: str = "") -> int:
         if kind not in ("shop", "task", "event", "note"):
             raise ValueError("Ungültige Kategorie")
         clean_text = str(text).strip()[:500]
         if not clean_text:
             raise ValueError("Text darf nicht leer sein")
         clean_detail = str(detail or "").strip()[:100]
+        clean_location = ""
+        if kind == "event":
+            clean_detail = normalize_event_start(clean_detail)
+            clean_location = str(location or "").strip()[:120]
         with self.connect() as db:
             cur = db.execute(
-                "INSERT INTO items(kind, text, detail) VALUES(?, ?, ?)",
-                (kind, clean_text, clean_detail),
+                "INSERT INTO items(kind, text, detail, location) VALUES(?, ?, ?, ?)",
+                (kind, clean_text, clean_detail, clean_location),
             )
             return int(cur.lastrowid)
 
@@ -315,6 +345,11 @@ class Storage:
             raise ValueError("Einstellungen müssen ein Objekt sein")
         current = self.get_settings()
         merged = deep_merge(current, patch)
+        # Rest-screen privacy switches are strictly boolean and limited to known keys.
+        merged["rest_screen"] = {
+            key: bool(merged.get("rest_screen", {}).get(key, default))
+            for key, default in DEFAULT_SETTINGS["rest_screen"].items()
+        }
         now = utc_now_iso()
         with self.connect() as db:
             for key in DEFAULT_SETTINGS.keys():

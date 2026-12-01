@@ -24,6 +24,7 @@
     prayers: "Gebetszeiten",
     climate: "Raumklima",
     weather: "Wetterverlauf",
+    windows: "Zeitfenster",
     memory: "Home Memory",
     events: "Termine",
     notes: "Pinnwand"
@@ -115,6 +116,8 @@
     global.ZuhauseSpacedesk.render(snap.spacedesk);
     global.ZuhauseAmbient.setItems(snap.items || []);
     global.ZuhauseAmbient.applyContext(snap.ambient, appearance);
+    global.ZuhauseRestInfo.setSnapshot(snap);
+    global.ZuhauseTimeWindows.render(snap);
   }
 
   function renderBanners(snap, fromOfflineCache) {
@@ -199,8 +202,6 @@
     var grid = $("prayerGrid");
     grid.textContent = "";
     if (!prayer || !prayer.timings) {
-      $("nextPrayerLabel").textContent = "Nicht verfügbar";
-      $("nextPrayerCountdown").textContent = "--:--:--";
       $("prayerInfo").textContent = prayerError || "Gebetszeiten momentan nicht verfügbar.";
       return;
     }
@@ -224,41 +225,7 @@
       " · " + prayer.gregorian +
       (prayer.stale ? " (Zwischengespeichert)" : "") +
       " · Mit lokaler Moschee abgleichen.";
-    updatePrayerCountdown();
-  }
-
-  function updatePrayerCountdown() {
-    var snap = state.snapshot;
-    if (!snap || !snap.prayer || !snap.prayer.timings) return;
-    var timings = snap.prayer.timings;
-    var now = new Date();
-    var order = ["Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"];
-    var nextName = null;
-    var nextDate = null;
-
-    for (var i = 0; i < order.length; i++) {
-      var t = timings[order[i]];
-      if (!t || t.indexOf(":") < 0) continue;
-      var parts = t.split(":");
-      var d = new Date(now.getFullYear(), now.getMonth(), now.getDate(), parseInt(parts[0], 10), parseInt(parts[1], 10), 0);
-      if (d > now) {
-        nextName = order[i];
-        nextDate = d;
-        break;
-      }
-    }
-    if (!nextName && timings.Fajr) {
-      var fp = timings.Fajr.split(":");
-      nextName = "Fajr";
-      nextDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, parseInt(fp[0], 10), parseInt(fp[1], 10), 0);
-    }
-
-    if (nextName && nextDate) {
-      var sec = Math.max(0, Math.floor((nextDate.getTime() - now.getTime()) / 1000));
-      $("nextPrayerLabel").textContent = nextName + " um " + timings[nextName] + " Uhr";
-      $("nextPrayerCountdown").textContent = API.formatDuration(sec);
-      $("restNextPrayer").textContent = "Nächstes Gebet: " + nextName + " · " + timings[nextName];
-    }
+    // Countdown text for cockpit and rest screen comes from ZuhauseRestInfo.
   }
 
   function checkPrayerNotification(snap) {
@@ -327,8 +294,16 @@
         }
         nodes.push(el("span", {
           class: "grow",
-          text: item.text + (item.detail ? " · " + item.detail.replace("T", " ") : "")
+          text: kind === "event" ? describeEventRow(item) : item.text + (item.detail ? " · " + item.detail : "")
         }));
+        if (kind === "event") {
+          nodes.push(el("button", {
+            class: "btn-ghost btn-sm",
+            text: item.done ? "Reaktivieren" : "Absagen",
+            "aria-label": item.done ? "Termin wieder aktivieren" : "Termin absagen",
+            onclick: function () { mutateItem({ action: "toggle", id: item.id }); }
+          }));
+        }
         nodes.push(el("button", {
           class: "btn-ghost btn-sm",
           text: "×",
@@ -340,6 +315,17 @@
         list.appendChild(el("div", { class: rowCls }, nodes));
       });
     });
+  }
+
+  function describeEventRow(item) {
+    var start = global.ZuhauseRestInfo.helpers.parseEventStart(item.detail);
+    var when = item.detail || "";
+    if (start) {
+      var dt = new Date(start.date + "T12:00:00");
+      when = dt.toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit" }) +
+        (start.allDay ? " · ganztägig" : " · " + start.time + " Uhr");
+    }
+    return item.text + " · " + when + (item.location ? " · " + item.location : "") + (item.done ? " · abgesagt" : "");
   }
 
   function mutateItem(payload, onDone) {
@@ -388,6 +374,10 @@
     if ($("chkLanOnly")) {
       $("chkLanOnly").checked = !(snap.settings.network && snap.settings.network.lan_only === false);
     }
+    var restPrefs = snap.settings.rest_screen || {};
+    Array.prototype.forEach.call(document.querySelectorAll("[data-rest-pref]"), function (box) {
+      box.checked = restPrefs[box.getAttribute("data-rest-pref")] !== false;
+    });
 
     var hidden = app.hidden_widgets || [];
     var wt = $("widgetToggles");
@@ -554,8 +544,9 @@
     $("restClock").textContent = hhmm;
     $("heroDate").textContent = d.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long", year: "numeric" });
     $("heroGreeting").textContent = d.getHours() < 11 ? "Guten Morgen, zuhause." : d.getHours() < 18 ? "Schön, dass du da bist." : "Willkommen im Feierabend.";
+    $("restDate").textContent = d.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" });
 
-    updatePrayerCountdown();
+    global.ZuhauseRestInfo.update(d.getTime());
 
     if (state.timerEnd) {
       var s = Math.max(0, Math.ceil((state.timerEnd - Date.now()) / 1000));
@@ -570,7 +561,7 @@
     var restTimeoutMin = (state.snapshot && state.snapshot.settings.appearance.rest_timeout_minutes) || 5;
     var residentWatching = global.ZuhauseResidents && global.ZuhauseResidents.isWatching();
     if (!residentWatching &&
-        Date.now() - state.lastTouch > restTimeoutMin * 60000 && $("rest").style.display !== "block") {
+        Date.now() - state.lastTouch > restTimeoutMin * 60000 && !global.ZuhauseAmbient.isRestVisible()) {
       global.ZuhauseAmbient.enterRestMode();
     }
   }
@@ -585,11 +576,17 @@
     Array.prototype.forEach.call(document.querySelectorAll("form[data-kind]"), function (form) {
       form.onsubmit = function (ev) {
         ev.preventDefault();
-        mutateItem({
-          kind: form.getAttribute("data-kind"),
-          text: form.elements.text.value,
-          detail: form.elements.detail ? form.elements.detail.value : ""
-        }, function () { form.reset(); });
+        var kind = form.getAttribute("data-kind");
+        var payload = { kind: kind, text: form.elements.text.value };
+        if (kind === "event") {
+          // Date only = all-day appointment; date + time = timed appointment.
+          var time = form.elements.time.value;
+          payload.detail = form.elements.date.value + (time ? "T" + time : "");
+          payload.location = form.elements.location.value;
+        } else {
+          payload.detail = form.elements.detail ? form.elements.detail.value : "";
+        }
+        mutateItem(payload, function () { form.reset(); });
       };
     });
 
@@ -737,6 +734,14 @@
         );
       };
     }
+
+    Array.prototype.forEach.call(document.querySelectorAll("[data-rest-pref]"), function (box) {
+      box.onchange = function () {
+        var patch = {};
+        patch[box.getAttribute("data-rest-pref")] = box.checked;
+        saveSettings({ rest_screen: patch }, "Ruhebildschirm aktualisiert.");
+      };
+    });
 
     $("btnCopySyncLink").onclick = function () {
       var shareUrl = window.location.origin + "/#" + API.key;

@@ -33,6 +33,7 @@ jobs:
         run: |
           node tests/test_quotes.cjs
           node tests/test_frontend.cjs
+          node tests/test_restinfo.cjs
 
       - name: Build Docker Image (Verification)
         run: docker build -t zuhause:ci .
