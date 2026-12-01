@@ -2,7 +2,7 @@
 
 Preserves the existing ``items`` table for full backward compatibility and adds
 tables for settings, Digital Home Memory, routines, optional real climate
-sensors, and persistent offline API cache.
+sensors, resident profiles, and persistent offline API cache.
 """
 
 from __future__ import annotations
@@ -236,6 +236,15 @@ class Storage:
                     cache_key TEXT PRIMARY KEY,
                     payload TEXT NOT NULL,
                     fetched_at REAL NOT NULL
+                )
+                """
+            )
+            db.execute(
+                """
+                CREATE TABLE IF NOT EXISTS residents(
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    name TEXT NOT NULL,
+                    samples TEXT NOT NULL
                 )
                 """
             )
@@ -551,6 +560,49 @@ class Storage:
     def delete_sensor(self, sensor_id: str) -> None:
         with self.connect() as db:
             db.execute("DELETE FROM sensors WHERE id = ?", (str(sensor_id),))
+
+    def list_residents(self, include_samples: bool = False) -> List[Dict[str, Any]]:
+        columns = "id, name, samples" if include_samples else "id, name"
+        with self.connect() as db:
+            profiles = [dict(row) for row in db.execute(f"SELECT {columns} FROM residents ORDER BY id")]
+        if include_samples:
+            for profile in profiles:
+                profile["samples"] = json.loads(profile["samples"])
+        return profiles
+
+    def add_resident(self, name: Any, samples: Any) -> Dict[str, Any]:
+        if not isinstance(name, str) or not 1 <= len(name.strip()) <= 40:
+            raise ValueError("Gib einen Namen mit 1 bis 40 Zeichen ein.")
+        if not isinstance(samples, list) or len(samples) != 3 or any(
+            not isinstance(sample, list) or len(sample) != 128 or any(
+                type(value) not in (int, float) or not -2 <= value <= 2 for value in sample
+            )
+            for sample in samples
+        ):
+            raise ValueError("Ungültige Gesichtsvorlage.")
+
+        def near(left, right):
+            return sum((a - b) ** 2 for a, b in zip(left, right)) <= 0.46 ** 2
+
+        if any(not near(left, right) for i, left in enumerate(samples) for right in samples[i + 1:]):
+            raise ValueError("Die Erfassungen stimmen nicht ausreichend überein.")
+
+        name = name.strip()
+        with self.connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            rows = db.execute("SELECT samples FROM residents").fetchall()
+            if len(rows) >= 100:
+                raise ValueError("Alle 100 Bewohnerprofile sind belegt.")
+            for row in rows:
+                if any(near(known, sample) for known in json.loads(row["samples"]) for sample in samples):
+                    raise ValueError("Für dieses Gesicht gibt es vermutlich bereits ein gemeinsames Profil.")
+            cursor = db.execute("INSERT INTO residents(name, samples) VALUES(?, ?)", (name, json.dumps(samples)))
+            return {"id": cursor.lastrowid, "name": name}
+
+    def delete_resident(self, resident_id: int) -> bool:
+        with self.connect() as db:
+            db.execute("PRAGMA secure_delete = ON")
+            return db.execute("DELETE FROM residents WHERE id = ?", (resident_id,)).rowcount > 0
 
     # --- Full Backup Export ---
     def export_backup(self) -> Dict[str, Any]:

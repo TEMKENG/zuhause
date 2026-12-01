@@ -852,3 +852,28 @@ footer a { color: var(--accent); text-decoration: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+.resident-preview {
+  width: min(100%, 320px);
+  margin-top: 1rem;
+  border-radius: 12px;
+  transform: scaleX(-1);
+}
+
+#residentCameraActive[hidden],
+.resident-preview[hidden] {
+  display: none;
+}
+
+.resident-list {
+  padding: 0;
+  list-style: none;
+}
+
+.resident-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  margin: 0.5rem 0;
+  overflow-wrap: anywhere;
+}

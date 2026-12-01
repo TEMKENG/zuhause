@@ -1,6 +1,8 @@
-# Zuhause. — Intelligentes Smart-Home-Dashboard für Tablets
+# Zuhause. — Ein Haushaltsdashboard fürs alte Tablet
 
-**Zuhause.** ist ein lokales, datensparsames Smart-Home-Cockpit für Tablets (z. B. Samsung Galaxy Tab A / Android 10 und moderne Browser). Es verbindet standortbasierte Wetter- und Gebetszeiten, ein intelligentes Tagesbriefing, Raumklima- und Lüftungsempfehlungen, automatisierte Home-Routinen, Ambient-Anpassung, Digital Home Memory sowie eine Ein-Klick-Zweitbildschirm-Integration über **spacedesk** – ganz ohne externe Python- oder Build-Abhängigkeiten.
+Ein altes Tablet liegt ungenutzt herum, während Einkaufslisten, Termine und Erinnerungen über Zettel und Handys verteilt sind. Mit **Zuhause.** wird das Tablet zum gemeinsamen Dashboard im Heimnetz. Beim Vorbeigehen siehst du, was heute ansteht, was beim Einkaufen fehlt und wie das Wetter wird.
+
+Das Dashboard öffnest du im Browser des Tablets. Du kannst es zum Startbildschirm hinzufügen, wenn dein Browser das anbietet. Ein Rechner im Heimnetz stellt die App bereit. Für Listen, Termine und Erinnerungen brauchst du keine Smart-Home-Sensoren.
 
 ![Zuhause. Cockpit im Dunkelmodus](./docs/images/cockpit-dark.png)
 
@@ -40,6 +42,8 @@ Die Dokumentation ist klar nach Zielgruppen und Themen getrennt:
 2. **Server starten:** `Starten.cmd` doppelklicken oder `python server.py` ausführen.
 3. **Auf Handy & Tablet öffnen:** Die angezeigte `Zuhause. WLAN`-Adresse (z. B. `http://192.168.0.15:8765/#<SCHLÜSSEL>`) im Browser öffnen — alle Geräte im selben WLAN synchronisieren sofort in Echtzeit.
 
+Auf einem Windows-PC mit Python genügt `Starten.cmd`. Wenn du deinen Laptop regelmäßig mitnimmst, kann ein alter PC als Server im Heimnetz bleiben. Dort kannst du Zuhause. direkt oder mit Docker betreiben. Mehr dazu in der [Anleitung zum Serverbetrieb](docs/WEB_SYNC_DEPLOYMENT.md#direktstart-oder-docker).
+
 > **Heimnetz-Schutz (Standard aktiv):** Unter **⚙ Einrichten → Nur Geräte im selben WLAN/Heimnetz erlauben** stellt `Zuhause.` sicher, dass ausschließlich Geräte aus dem eigenen privaten WLAN/LAN zugreifen können.
 
 ---
@@ -53,6 +57,7 @@ Die Dokumentation ist klar nach Zielgruppen und Themen getrennt:
 - **Intelligent Home Routines:** Konfigurierbare Abläufe für Zeitfenster, Gebetszeiten, Sonnenauf-/-untergang und Wetter.
 - **Ambient Home Intelligence:** Kontextabhängige Anpassung (*Morgen*, *Tag*, *Abend*, *Nacht*), Hell-/Dunkelmodus, Display-Dimmung und ruhiger Ambient-Ruhemodus.
 - **Digital Home Memory:** Wiederkehrende Wartungen, Filterwechsel und Ablaufdaten mit Ein-Klick-Erledigung und vollständiger Historie.
+- **Persönliche Begrüßung:** Jeder Bewohner legt einmal ein freiwilliges Profil auf einem beliebigen Gerät an. Die Bewohnerliste wird über den Heimserver synchronisiert. Ein Gerät mit eingeschalteter Kamera verarbeitet seine Bilder lokal und begrüßt die Person bei eindeutiger Zuordnung. Für den Kamerazugriff ist [HTTPS im Heimnetz](docs/WEB_SYNC_DEPLOYMENT.md#4-https-für-die-tablet-kamera) erforderlich.
 
 ---
 

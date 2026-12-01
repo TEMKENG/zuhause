@@ -7,3 +7,4 @@ media/*
 !media/.gitkeep
 *.log
 .server.pid
+https-config.json

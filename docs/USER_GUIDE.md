@@ -1,6 +1,6 @@
 # Benutzerhandbuch — Zuhause.
 
-Willkommen bei **Zuhause.**, deinem intelligenten Smart-Home-Cockpit für das Tablet. Diese Anleitung erklärt Schritt für Schritt die Einrichtung, tägliche Nutzung und Fehlerbehebung.
+Mit **Zuhause.** kannst du ein ungenutztes Tablet als gemeinsame Anlaufstelle für Einkaufslisten, Termine, Wetter und Erinnerungen verwenden. Ein Rechner im Heimnetz betreibt die App, und das Tablet zeigt sie im Browser an. Prüfe zuerst, ob das Dashboard im vorhandenen Browser flüssig läuft und sich gut bedienen lässt.
 
 ---
 
@@ -24,9 +24,9 @@ Willkommen bei **Zuhause.**, deinem intelligenten Smart-Home-Cockpit für das Ta
      - `Zuhause. WLAN:  http://<PC-WLAN-IP>:8765/#<ZUGANGSSCHLÜSSEL>` (für Tablet & Smartphone im selben WLAN)
 2. **Auf Tablet & Smartphone öffnen (am einfachsten per QR-Code):**
    - Klicke auf dem PC in `Zuhause.` oben rechts auf **⊞ QR-Code** (oder unter *⚙ Einrichten*) und scanne den Code einfach mit der Kamera deines Handys oder Tablets im **selben WLAN** – kein Abtippen langer URLs nötig!
-   - Alternativ die angezeigte **WLAN-Adresse inklusive `#<ZUGANGSSCHLÜSSEL>`** direkt im Browser (Chrome / Safari) öffnen (wichtig: `http://` verwenden).
+   - Alternativ die angezeigte **WLAN-Adresse inklusive `#<ZUGANGSSCHLÜSSEL>`** direkt im Browser öffnen. Für die freiwillige persönliche Begrüßung verwende die [HTTPS-Adresse](WEB_SYNC_DEPLOYMENT.md#4-https-für-die-tablet-kamera).
    - Änderungen auf dem Handy sind sofort in Echtzeit auf Tablet und PC sichtbar.
-   - **Tipp:** Über **„Zum Startbildschirm hinzufügen“** und **„⛶ Vollbild“** lässt sich das Dashboard wie eine native App nutzen.
+   - **Tipp:** Wenn der Browser **„Zum Startbildschirm hinzufügen“** anbietet, kannst du Zuhause. danach direkt über das Symbol öffnen.
 
 > **Datenschutz & Heimnetz-Schutz:** Standardmäßig ist unter **⚙ Einrichten** die Option **„Nur Geräte im selben WLAN/Heimnetz erlauben“** aktiv. Dadurch bleiben eure privaten Familiendaten strikt im eigenen WLAN – nicht im öffentlichen Internet. Eine Router-Portfreigabe ist nicht nötig.
 
@@ -110,6 +110,19 @@ Im Tab **❖ Home Memory** vergisst du keine Wartung mehr – z. B. Luftreiniger
 
 ![Digital Home Memory](./images/home-memory.png)
 
+### Persönliche Begrüßung am Tablet
+
+1. Öffne Zuhause. am Tablet über die [HTTPS-Adresse im Heimnetz](WEB_SYNC_DEPLOYMENT.md#4-https-für-die-tablet-kamera).
+2. Gehe auf einem Gerät zu **Einrichten → Bewohner & persönliche Begrüßung**. Gib deinen Vornamen ein, stimme der Nutzung von Name und Gesichtsmerkmalen auf den Geräten eures Haushalts zu und tippe auf **Profil hinzufügen**. Erlaube den Kamerazugriff und schau allein aus kurzer Entfernung in die Kamera. Ein Profil reicht für alle Geräte desselben Heimservers.
+3. Tippe auf jedem gewünschten Gerät separat auf **Begrüßung einschalten** und danach auf **Ton testen**. Für die Sprache braucht der Browser eine installierte lokale deutsche Stimme. Je nach Browser kann nach dem Neuladen ein erneuter Tipp für den Ton nötig sein.
+4. Lass das Dashboard geöffnet. Bei einer eindeutigen Zuordnung erscheint „Hey Thibou, wie geht’s dir?“ auch als Text. Das Tablet begrüßt dich einmal pro Besuch im Kamerabereich. Bei Gästen, mehreren erkannten Gesichtern oder unsicherer Zuordnung bleibt es still.
+
+**Kamera an · Pausieren** schaltet die Kamera auf diesem Gerät aus. Ein verdeckter Tab, eine verlorene Serververbindung und der manuell geöffnete Ruhemodus unterbrechen die Begrüßung. Nutze bei Bedarf **Display wach halten**, wenn das Tablet sein Display abschaltet.
+
+Unter dem Formular siehst du die gemeinsame Bewohnerliste. Alle Geräte mit Zugang zum Haushalt können die Profile ansehen, verwenden oder löschen. Die Gesichtsvorlagen liegen auf dem Heimserver. Kamerabilder bleiben auf dem jeweiligen Gerät. **Löschen** entfernt das Profil für den ganzen Haushalt. Die Liste zeigt gespeicherte Profile und keinen Anwesenheitsstatus.
+
+Wenn du bereits ein Profil im selben Browser unter derselben Adresse eingerichtet hast, erscheint es unter **Bisherige Profile auf diesem Gerät**. Mit **Übernehmen** kannst du es nach Zustimmung der betreffenden Person in die gemeinsame Liste verschieben. Ein Profil, das unter einer anderen Adresse oder in einem anderen Browser gespeichert ist, lässt sich nur dort übernehmen, sofern die Adresse dieselbe Zuhause.-Installation mit sicherem Zugang öffnet.
+
 ---
 
 ## 5. Offline-Verhalten, Sicherung & Fehlerbehebung
@@ -120,7 +133,7 @@ Im Tab **❖ Home Memory** vergisst du keine Wartung mehr – z. B. Luftreiniger
 | **PC im Ruhemodus / Server gestoppt** | Das Tablet zeigt den letzten gespeicherten Stand im Offline-Modus an. Nach Neustart des PCs verbindet sich das Tablet automatisch neu. |
 | **„Zugangsschlüssel prüfen“** | Die URL einmalig erneut inklusive `#<ZUGANGSSCHLÜSSEL>` öffnen (wird beim Serverstart in der Konsole angezeigt). |
 | **spacedesk nicht erreichbar** | Prüfen, ob die *spacedesk Driver Console* auf dem PC läuft und Windows-Firewall TCP-Port `28252` im privaten Netzwerk zulässt. |
-| **Datensicherung** | Unter **⚙ Einrichten → ↓ Vollständige Sicherung (JSON)** alle Daten exportieren oder bei gestopptem Server `family.sqlite` und `access.key` sichern. |
+| **Datensicherung** | Die JSON-Sicherung enthält keine Bewohnerprofile. Eine Kopie von `family.sqlite` bei gestopptem Server enthält auch Namen und Gesichtsmerkmale. Bewahre diese Datei und `access.key` geschützt auf. |
 
 ---
 

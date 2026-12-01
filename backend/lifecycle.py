@@ -21,6 +21,7 @@ import pathlib
 import re
 import signal
 import socket
+import ssl
 import subprocess
 import sys
 import time
@@ -32,6 +33,20 @@ class ZuhauseHTTPServer(ThreadingHTTPServer):
     """ThreadingHTTPServer that prevents duplicate port binding on Windows."""
 
     allow_reuse_address = os.name != "nt"
+    tls_context: Optional[ssl.SSLContext] = None
+    tls_hostname: Optional[str] = None
+
+    def process_request_thread(self, connection, address) -> None:
+        if self.tls_context is not None:
+            try:
+                previous_timeout = connection.gettimeout()
+                connection.settimeout(10)
+                connection = self.tls_context.wrap_socket(connection, server_side=True)
+                connection.settimeout(previous_timeout)
+            except OSError:
+                connection.close()
+                return
+        super().process_request_thread(connection, address)
 
     def server_bind(self) -> None:
         if os.name == "nt" and hasattr(socket, "SO_EXCLUSIVEADDRUSE"):

@@ -2,7 +2,7 @@
 
 Zero-dependency pub/sub implementation allowing Phones, Tablets, and Desktops
 to receive instant updates (< 100 ms) whenever any device modifies items,
-routines, home memory entries, sensors, or settings.
+routines, home memory entries, sensors, resident profiles, or settings.
 """
 
 from __future__ import annotations

@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import datetime
 import json
+import os
 import pathlib
 import sys
 import tempfile
 import threading
 import unittest
+from unittest.mock import patch
 import urllib.error
 import urllib.request
 
@@ -35,7 +37,7 @@ from backend.qrcode_svg import generate_qr_matrix, render_qr_svg
 from backend.spacedesk import SPACEDESK_ANDROID_PACKAGE, get_spacedesk_status
 from backend.storage import Storage
 from backend.sync import SyncBus
-from server import AppContext, create_server, is_local_lan_client
+from server import AppContext, create_server, is_local_lan_client, load_tls_config
 
 
 SAMPLE_WEATHER = {
@@ -337,6 +339,31 @@ class TestZuhauseIntelligence(unittest.TestCase):
         self.assertIn("<rect", svg)
 
 
+class TestTLSConfiguration(unittest.TestCase):
+    def test_persistent_config_survives_fresh_environment(self):
+        with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {}, clear=True):
+            root = pathlib.Path(directory)
+            config = root / "https-config.json"
+            self.assertEqual(load_tls_config(config), (None, None))
+            config.write_text(
+                json.dumps({"cert": "host.crt", "key": "host.key", "hostname": "home.example.org"}),
+                encoding="utf-8-sig",
+            )
+            with patch("server.ssl.SSLContext") as tls:
+                context, hostname = load_tls_config(config)
+                self.assertIs(context, tls.return_value)
+                self.assertEqual(hostname, "home.example.org")
+                context.load_cert_chain.assert_called_once_with(
+                    certfile=str(root / "host.crt"), keyfile=str(root / "host.key")
+                )
+            with patch.dict(os.environ, {"ZUHAUSE_TLS_CERT": "incomplete.crt"}):
+                with self.assertRaises(ValueError):
+                    load_tls_config(config)
+            config.write_text('{"hostname": "home.example.org"}', encoding="utf-8")
+            with self.assertRaises(ValueError):
+                load_tls_config(config)
+
+
 class TestHttpServer(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -371,6 +398,42 @@ class TestHttpServer(unittest.TestCase):
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
         with opener.open(req, timeout=5) as resp:
             return resp.status, json.loads(resp.read().decode("utf-8"))
+
+    def test_resident_roster_and_templates_use_shared_storage(self):
+        action = {"action": "add", "name": "Thibou", "samples": [[0.1] * 128 for _ in range(3)]}
+        with self.assertRaises(urllib.error.HTTPError) as missing_consent:
+            self._req("/api/residents", action)
+        self.assertEqual(missing_consent.exception.code, 400)
+        missing_consent.exception.close()
+
+        subscriber, events = self.ctx.sync_bus.subscribe("tablet")
+        try:
+            code, response = self._req("/api/residents", {**action, "consent": True})
+            self.assertEqual(code, 201)
+            profile = response["profile"]
+            self.assertEqual(profile["name"], "Thibou")
+            self.assertEqual(events.get(timeout=2)["data"]["scope"], "residents")
+
+            self.assertEqual(self._req("/api/residents")[1], {"profiles": [profile]})
+            self.assertEqual(
+                self._req("/api/residents?templates=1")[1],
+                {"profiles": [{**profile, "samples": action["samples"]}]},
+            )
+            with self.assertRaises(urllib.error.HTTPError) as unauthenticated:
+                self._req("/api/residents?templates=1&key=test-secret-key", key=None)
+            self.assertEqual(unauthenticated.exception.code, 403)
+            unauthenticated.exception.close()
+            self.assertNotIn("residents", self._req("/api/backup")[1])
+            with self.assertRaises(urllib.error.HTTPError) as duplicate:
+                self._req("/api/residents", {**action, "consent": True})
+            self.assertEqual(duplicate.exception.code, 400)
+            duplicate.exception.close()
+
+            self._req("/api/residents", {"action": "delete", "id": profile["id"]})
+            self.assertEqual(events.get(timeout=2)["data"]["scope"], "residents")
+            self.assertEqual(self._req("/api/residents?templates=1")[1], {"profiles": []})
+        finally:
+            self.ctx.sync_bus.unsubscribe(subscriber)
 
     def test_auth_and_dashboard_endpoints(self):
         # Missing key -> 403
@@ -415,6 +478,11 @@ class TestHttpServer(unittest.TestCase):
         with opener.open(f"http://127.0.0.1:{self.port}/sw.js", timeout=5) as resp:
             self.assertEqual(resp.status, 200)
             self.assertIn(b"CACHE_NAME", resp.read())
+
+        model_path = "/static/vendor/face-api/tiny_face_detector_model-weights_manifest.json"
+        with opener.open(f"http://127.0.0.1:{self.port}{model_path}", timeout=5) as resp:
+            self.assertEqual(resp.headers.get_content_type(), "application/json")
+            self.assertEqual(json.load(resp)[0]["paths"], ["tiny_face_detector_model-shard1"])
 
         # Cross-device POST immediately increments sync version & broadcasts to subscribers
         sub_id, q = self.ctx.sync_bus.subscribe("Tablet")
