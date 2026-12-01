@@ -199,7 +199,9 @@ flowchart LR
 prayer (heute) · prayer_tomorrow · items · settings.rest_screen"] --> RI["restinfo.js
 zonedEpoch() je Haushalts-Zeitzone"]
     Tick["app.js Sekunden-Tick"] --> RI
-    RI -->|"nur bei neuen Daten / Ziel erreicht"| NP["selectNextPrayer()"]
+    RI -->|"nur bei neuen Daten / Ziel erreicht"| NP["selectPrayerPair()
+aktuelles + nächstes Gebet
+(± 1 Tag als ca.-Näherung)"]
     RI -->|"1× pro Minute"| NE["selectNextEvent()
 (ohne abgesagte & vergangene)"]
     NP --> Rest["Ruhemodus-Karten & Cockpit-Countdown"]

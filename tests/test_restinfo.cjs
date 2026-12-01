@@ -46,6 +46,25 @@ assert.equal(p.name, "Dhuhr", "a single broken value is skipped, not displayed")
 p = R.selectNextPrayer([day("2026-11-27"), day("2026-11-28")], TZ, at("2026-11-28T13:00:00+01:00"));
 assert.deepEqual([p.name, p.date], ["Asr", "2026-11-28"]);
 
+// --- Current + next prayer pair (rest screen shows both) -------------------
+let pair = R.selectPrayerPair([today, tomorrow], TZ, at("2026-11-28T15:00:00+01:00"));
+assert.deepEqual([pair.current.name, pair.next.name, pair.next.approx], ["Asr", "Maghrib", false], "Asr now, Maghrib next");
+pair = R.selectPrayerPair([today, tomorrow], TZ, at("2026-11-28T22:00:00+01:00"));
+assert.deepEqual([pair.current.name, pair.next.name, pair.next.time, pair.next.approx], ["Isha", "Fajr", "05:56", false], "after Isha with tomorrow's data");
+// The reported bug: after Isha without tomorrow's timings the card was blank ("–").
+pair = R.selectPrayerPair([today], TZ, at("2026-11-28T22:00:00+01:00"));
+assert.deepEqual([pair.current.name, pair.current.approx, pair.next.name, pair.next.time, pair.next.date, pair.next.approx],
+  ["Isha", false, "Fajr", "05:55", "2026-11-29", true], "after Isha without tomorrow: approximate Fajr, flagged");
+assert.equal(pair.next.at, at("2026-11-29T05:55:00+01:00"));
+pair = R.selectPrayerPair([today], TZ, at("2026-11-28T03:00:00+01:00"));
+assert.deepEqual([pair.current.name, pair.current.date, pair.current.approx, pair.next.name, pair.next.approx],
+  ["Isha", "2026-11-27", true, "Fajr", false], "before Fajr: yesterday's Isha approximated");
+pair = R.selectPrayerPair([today, tomorrow], TZ, at("2026-11-29T22:00:00+01:00"));
+assert.deepEqual([pair.next.name, pair.next.date, pair.next.approx], ["Fajr", "2026-11-30", true], "approximation uses the latest known day");
+assert.equal(R.selectPrayerPair([today], TZ, at("2026-12-05T12:00:00+01:00")), null, "data days old: no guess");
+assert.equal(R.selectPrayerPair([], TZ, Date.now()), null);
+assert.equal(R.selectPrayerPair([{ date: "2026-11-28", timings: { Fajr: "xx" } }], TZ, Date.now()), null);
+
 // Location change: same wall-clock timings in another zone yield other instants.
 const ny = R.selectNextPrayer([day("2026-11-28")], "America/New_York", at("2026-11-28T13:00:00+01:00"));
 assert.equal(ny.name, "Dhuhr", "13:00 Berlin is 07:00 in New York");
@@ -119,6 +138,8 @@ sandbox.Date.now = () => now;
 ctl.setSnapshot(snap);
 assert.equal(text("restPrayerName"), "Maghrib");
 assert.equal(text("restPrayerCountdown"), "Noch " + (88 * 60) + "s");
+assert.equal(text("restPrayerPrevName"), "Asr", "the prayer running now is shown too");
+assert.equal(text("restPrayerPrevTime"), "14:22 Uhr");
 assert.equal(text("restEventTitle"), "Zahnarzt", "prayer and appointment rendered together");
 assert.equal(text("restEventLocation"), "⌖ Musterstraße 12");
 assert.equal(dom.nodes.restPrayerProgress.hidden, false);
@@ -130,8 +151,17 @@ for (let t = now; t < now + 30 * 3600 * 1000; t += 1000) {
   seen.add(text("restPrayerName"));
 }
 // (Set keeps first occurrences: tomorrow's Maghrib/Isha repeat names already seen.)
-assert.deepEqual([...seen], ["Maghrib", "Isha", "Fajr", "Dhuhr", "Asr", "–"], "rolls through both days, then honestly reports missing data");
+assert.deepEqual([...seen], ["Maghrib", "Isha", "Fajr", "Dhuhr", "Asr"], "rolls through both days, never blank");
+assert.equal(text("restPrayerName"), "Fajr", "after tomorrow's Isha without new data: approximate Fajr");
+assert.equal(text("restPrayerTime"), "ca. 05:56 Uhr");
+assert.ok(text("restPrayerCountdown").startsWith("Noch ca. "));
+assert.equal(text("restPrayerPrevName"), "Isha");
+assert.equal(dom.nodes.restPrayerPrev.hidden, false);
+// Days later without any refresh, nothing is guessed any more.
+ctl.update(now + 72 * 3600 * 1000);
+assert.equal(text("restPrayerName"), "–");
 assert.equal(text("restPrayerCountdown"), "Gebetszeiten werden aktualisiert");
+assert.equal(dom.nodes.restPrayerPrev.hidden, true);
 assert.equal(text("restEventTitle"), "Keine anstehenden Termine", "all known appointments passed");
 
 // Reconnection: a fresh snapshot restores correct values immediately.

@@ -514,14 +514,26 @@
   <!-- Ambient Night / Rest Mode Overlay -->
   <div id="rest" role="dialog" aria-label="Ambient-Ruhemodus (tippen zum Beenden)">
     <div id="restMeta">
-      <span id="restWeather"></span>
+      <div class="rest-weather" id="restWeather" hidden>
+        <span class="rest-weather-icon" id="restWeatherIcon" aria-hidden="true"></span>
+        <span class="rest-weather-temp" id="restWeatherTemp"></span>
+        <span class="rest-weather-text">
+          <span id="restWeatherLabel"></span>
+          <span class="rest-weather-range" id="restWeatherRange"></span>
+        </span>
+      </div>
     </div>
     <div id="restStage">
       <div id="restClock">--:--</div>
       <div id="restDate"></div>
       <div class="rest-cards">
-        <section class="rest-card rest-card-prayer" id="restPrayerCard" aria-label="Nächstes Gebet">
-          <div class="rest-kicker">Nächstes Gebet</div>
+        <section class="rest-card rest-card-prayer" id="restPrayerCard" aria-label="Gebetszeiten">
+          <div class="rest-prayer-prev" id="restPrayerPrev" hidden>
+            <span class="rest-kicker">Aktuell</span>
+            <span class="rest-prayer-prev-name" id="restPrayerPrevName"></span>
+            <span class="rest-prayer-prev-time" id="restPrayerPrevTime"></span>
+          </div>
+          <div class="rest-kicker">Als Nächstes</div>
           <div class="rest-prayer-line">
             <span class="rest-prayer-name" id="restPrayerName">–</span>
             <span class="rest-prayer-time" id="restPrayerTime"></span>

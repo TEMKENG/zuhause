@@ -157,12 +157,32 @@
     });
   }
 
+  /** Large, wall-readable weather on the rest screen: icon, temperature, today's range. */
+  function renderRestWeather(weather, tempTxt) {
+    var box = $("restWeather");
+    if (!box) return;
+    if (!weather || !weather.current) { box.hidden = true; return; }
+    var cur = weather.current;
+    var today = (weather.daily || [])[0];
+    var range = [];
+    if (today && today.temp_max_c !== null && today.temp_min_c !== null) {
+      range.push("↑ " + Math.round(today.temp_max_c) + "°  ↓ " + Math.round(today.temp_min_c) + "°");
+    }
+    if (today && today.precipitation_probability_max) range.push("💧 " + today.precipitation_probability_max + " %");
+    $("restWeatherIcon").textContent = API.iconFor(cur.icon);
+    $("restWeatherTemp").textContent = tempTxt.replace(" °C", "°");
+    $("restWeatherLabel").textContent = cur.label + (weather.stale ? " · Cache" : "");
+    $("restWeatherRange").textContent = range.join(" · ");
+    box.hidden = false;
+  }
+
   function renderWeather(weather, weatherError) {
     var pill = $("heroWeatherPill");
     var hourlyBox = $("cockpitHourly");
     var dailyBox = $("dailyForecast");
 
     if (!weather || !weather.current) {
+      renderRestWeather(null);
       pill.textContent = weatherError || "Wetter momentan nicht verfügbar";
       hourlyBox.textContent = "";
       dailyBox.textContent = "";
@@ -172,7 +192,7 @@
     var cur = weather.current;
     var tempTxt = cur.temperature_c !== null ? Math.round(cur.temperature_c) + " °C" : "–";
     pill.textContent = API.iconFor(cur.icon) + " " + tempTxt + " · " + cur.label + (weather.stale ? " (Cache)" : "");
-    $("restWeather").textContent = API.iconFor(cur.icon) + " " + tempTxt + " · " + cur.label;
+    renderRestWeather(weather, tempTxt);
     $("weatherSourceTag").textContent = weather.stale ? "Zwischenspeicher (Offline-Fallback)" : "Live · Open-Meteo";
 
     hourlyBox.textContent = "";

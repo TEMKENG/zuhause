@@ -101,6 +101,37 @@
     return null;
   }
 
+  /** A day's timings moved by `delta` days, flagged as approximate. */
+  function shiftedInstants(day, delta, tz) {
+    return prayerInstants([{ date: addDaysISO(day.date, delta), timings: day.timings }], tz)
+      .map(function (p) { p.approx = true; return p; });
+  }
+
+  function slimPrayer(p) {
+    return p ? { name: p.name, time: p.time, date: p.date, at: p.at, approx: Boolean(p.approx) } : null;
+  }
+
+  /**
+   * The prayer whose time is running now plus the next one, for the rest screen.
+   * When the neighbouring day is missing (e.g. after Isha without tomorrow's
+   * timings), the adjacent day's times are reused and flagged `approx` – prayer
+   * times move by at most a few minutes per day, so "ca. 05:52" is honest,
+   * whereas a blank card is not useful. Returns null without any valid data.
+   */
+  function selectPrayerPair(days, tz, nowMs) {
+    var valid = (days || []).filter(function (d) {
+      return d && d.timings && DATE.test(String(d.date || ""));
+    }).sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+    var list = prayerInstants(valid, tz);
+    if (!list.length) return null;
+    if (list[list.length - 1].at <= nowMs) list = list.concat(shiftedInstants(valid[valid.length - 1], 1, tz));
+    if (list[0].at > nowMs) list = shiftedInstants(valid[0], -1, tz).concat(list);
+    for (var i = 1; i < list.length; i++) {
+      if (list[i].at > nowMs) return { current: slimPrayer(list[i - 1]), next: slimPrayer(list[i]) };
+    }
+    return null;
+  }
+
   /** Parse an event start: "YYYY-MM-DD" (all-day) or "YYYY-MM-DDTHH:MM". */
   function parseEventStart(detail) {
     var raw = String(detail || "").trim();
@@ -187,6 +218,7 @@
     addDaysISO: addDaysISO,
     prayerInstants: prayerInstants,
     selectNextPrayer: selectNextPrayer,
+    selectPrayerPair: selectPrayerPair,
     parseEventStart: parseEventStart,
     selectNextEvent: selectNextEvent,
     describeEventWhen: describeEventWhen,
@@ -205,7 +237,7 @@
     tz: "Europe/Berlin",
     privacy: {},
     prayerError: "",
-    nextPrayer: null,
+    prayerPair: null,
     prayerChecked: false,
     nextEvent: null,
     eventMinute: -1
@@ -231,8 +263,8 @@
   /** Called once per second by the app clock; heavy work happens only when needed. */
   function update(nowMs) {
     // Re-select the prayer only on new data or once the target has passed.
-    if (!ctl.prayerChecked || (ctl.nextPrayer && nowMs >= ctl.nextPrayer.at)) {
-      ctl.nextPrayer = selectNextPrayer(ctl.days, ctl.tz, nowMs);
+    if (!ctl.prayerChecked || (ctl.prayerPair && nowMs >= ctl.prayerPair.next.at)) {
+      ctl.prayerPair = selectPrayerPair(ctl.days, ctl.tz, nowMs);
       ctl.prayerChecked = true;
     }
     renderPrayer(nowMs);
@@ -246,12 +278,17 @@
     }
   }
 
+  function clockLabel(p) {
+    return (p.approx ? "ca. " : "") + p.time + " Uhr";
+  }
+
   function renderPrayer(nowMs) {
-    var p = ctl.nextPrayer;
+    var pair = ctl.prayerPair;
     var fmt = global.ZuhauseAPI ? global.ZuhauseAPI.formatDuration : function (s) { return String(s); };
     show("restPrayerCard", ctl.privacy.show_prayer !== false);
-    if (!p) {
+    if (!pair) {
       var msg = ctl.days.length ? "Gebetszeiten werden aktualisiert" : (ctl.prayerError || "Gebetszeiten nicht verfügbar");
+      show("restPrayerPrev", false);
       setText("restPrayerName", "–");
       setText("restPrayerTime", "");
       setText("restPrayerCountdown", msg);
@@ -260,16 +297,23 @@
       setText("nextPrayerCountdown", "--:--:--");
       return;
     }
+    var p = pair.next;
+    var cur = pair.current;
+    show("restPrayerPrev", Boolean(cur));
+    if (cur) {
+      setText("restPrayerPrevName", cur.name);
+      setText("restPrayerPrevTime", clockLabel(cur));
+    }
     var secs = Math.max(0, Math.floor((p.at - nowMs) / 1000));
     var countdown = fmt(secs);
     setText("restPrayerName", p.name);
-    setText("restPrayerTime", p.time + " Uhr");
-    setText("restPrayerCountdown", "Noch " + countdown);
-    setText("nextPrayerLabel", p.name + " um " + p.time + " Uhr");
+    setText("restPrayerTime", clockLabel(p));
+    setText("restPrayerCountdown", (p.approx ? "Noch ca. " : "Noch ") + countdown);
+    setText("nextPrayerLabel", p.name + " um " + clockLabel(p));
     setText("nextPrayerCountdown", countdown);
     var bar = $("restPrayerProgress");
-    if (bar && p.prevAt) {
-      var ratio = Math.min(1, Math.max(0, (nowMs - p.prevAt) / (p.at - p.prevAt)));
+    if (bar && cur) {
+      var ratio = Math.min(1, Math.max(0, (nowMs - cur.at) / (p.at - cur.at)));
       bar.hidden = false;
       bar.firstElementChild.style.width = (ratio * 100).toFixed(1) + "%";
       bar.setAttribute("aria-valuenow", String(Math.round(ratio * 100)));
