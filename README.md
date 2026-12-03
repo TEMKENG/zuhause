@@ -58,6 +58,8 @@ Auf einem Windows-PC mit Python genügt `Starten.cmd`. Wenn du deinen Laptop reg
 - **Intelligent Home Routines:** Konfigurierbare Abläufe für Zeitfenster, Gebetszeiten, Sonnenauf-/-untergang und Wetter.
 - **Ambient Home Intelligence:** Kontextabhängige Anpassung (*Morgen*, *Tag*, *Abend*, *Nacht*), Hell-/Dunkelmodus, Display-Dimmung und ruhiger Ambient-Ruhemodus mit nächstem Gebet (Countdown) und nächstem Termin (Titel, Uhrzeit, Ort) – inklusive Privatsphäre-Schaltern für Gäste.
 - **Zeitfenster-Finder & Tageshalo:** Schlägt das beste Fenster der nächsten 24 Stunden für Wäsche, Spaziergang oder Erledigungen vor – aus Regenprognose, Tageslicht, Gebetszeiten und Terminen – und zeigt den Tag als 24-h-Ring.
+- **99 Namen Allahs im Ruhemodus:** Automatischer Wechsel alle fünf Minuten mit arabischer Schrift, deutsch lesbarer Transliteration, Bedeutung, Erklärung und Alltagsimpuls; Shuffle-Zyklus und Fortschritt bleiben lokal erhalten. [Quellen und Details](docs/REST_NAMES.md).
+- **Resilienz-Zwilling:** Editierbare, gerätelokale Was-wäre-wenn-Ausfallprobe für Haushalts-Abhängigkeiten – mit Ursachenpfaden, eigenen Vorsorgenotizen und JSON-Sicherung; keine Live-Erkennung. [Discovery und Architektur](docs/DISCOVERY_2026_12_03.md).
 - **Digital Home Memory:** Wiederkehrende Wartungen, Filterwechsel und Ablaufdaten mit Ein-Klick-Erledigung und vollständiger Historie.
 - **Persönliche Begrüßung:** Jeder Bewohner legt einmal ein freiwilliges Profil auf einem beliebigen Gerät an. Die Bewohnerliste wird über den Heimserver synchronisiert. Ein Gerät mit eingeschalteter Kamera verarbeitet seine Bilder lokal und begrüßt die Person bei eindeutiger Zuordnung. Für den Kamerazugriff ist [HTTPS im Heimnetz](docs/WEB_SYNC_DEPLOYMENT.md#4-https-für-die-tablet-kamera) erforderlich.
 
@@ -71,4 +73,8 @@ python -m unittest discover -s tests -v
 node tests/test_quotes.cjs
 node tests/test_frontend.cjs
 node tests/test_restinfo.cjs
+node tests/test_restnames.cjs
+node tests/test_resilience.cjs
 ```
+
+Die beiden Erweiterungen, Bewertungen und Testergebnisse stehen im [Abschlussbericht 2026-12-03](docs/ABSCHLUSS_2026_12_03.md). Optionaler echter Browsertest: `python tests/browser_features.py` (Playwright + Chromium nur für die Entwicklung erforderlich).

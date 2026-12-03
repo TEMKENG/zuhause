@@ -297,3 +297,11 @@ erDiagram
 - **Für Endanwender & Tablet-Einrichtung:** [Benutzerhandbuch (USER_GUIDE.md)](./USER_GUIDE.md)
 - **Für Entwickler, API-Referenz & Tests:** [Entwicklerhandbuch (DEVELOPER_GUIDE.md)](./DEVELOPER_GUIDE.md)
 - **Projektübersicht:** [README.md](../README.md)
+
+## 5. Erweiterungen 2026-12-03: zwei unabhängige lokale Datenflüsse
+
+**A – Ruhemodus:** `ambient.js` → `zuhause:rest` → `restnames.js` → `allah-names.js` + DOM. Auswahlzustand in `zuhause.restNames.v1`, genau ein aktiver Timeout, Deadline-Reconciliation bei Sichtbarkeit/Fokus, Pausieren beim Verlassen. Kein Backend-/Providerzugriff. Quellen und Zustandsübergänge: [REST_NAMES.md](REST_NAMES.md).
+
+**B – Resilienz-Zwilling:** lokaler Editor/JSON-Import → `resilience.js::validate` → azyklischer Abhängigkeitsgraph → memoisiertes `analyze` → Status-/Ursachen-/Behebungskarten. Nur `zuhause.resilience.v1` im Browser; keine neuen Tabellen/Endpunkte. Auswertung nutzt ausschließlich explizite Modellkanten und hypothetische Ausfallmarkierungen, keine Korrelation oder Sensorbehauptung. Bei mehreren Pfaden zu derselben Ursache wird ein nachvollziehbarer Pfad gezeigt; alle eindeutigen Ursachen bleiben erhalten. Begrenzung auf 50 Knoten/20 Kanten je Knoten schützt UI und Berechnung. Für jede direkte Ausfallmarkierung wird ein Gegenfaktum gerechnet: nur diese Markierung entfernen, sonst alles gleich lassen; gezählt werden vorher **indirekt** blockierte, danach verfügbare Knoten. Das ist keine technische Reparaturanleitung und keine Risikopriorisierung.
+
+Beide Zustände sind unabhängig voneinander und vom bestehenden Dashboard-Snapshot. Die App-Shell v8 cached beide Module samt Namensdaten. Allgemeine Server-Backups/SSE enthalten diese browserlokalen Daten nicht. Geräteübergreifende Synchronisation oder paralleles Bearbeiten in mehreren Tabs ist nicht implementiert; zuletzt gespeicherter Stand desselben Browsers gewinnt. Discovery und Konzept: [DISCOVERY_2026_12_03.md](DISCOVERY_2026_12_03.md).

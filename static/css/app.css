@@ -1111,3 +1111,40 @@ footer a { color: var(--accent); text-decoration: none; }
 }
 .event-form { align-items: flex-end; }
 .event-field input { width: 100%; flex: 0 0 auto; }
+
+/* Names stay secondary to the clock/prayer; compact, scrollable on small displays. */
+#rest { overflow-y: auto; }
+#restStage { flex-shrink: 0; min-height: min-content; }
+#restName { z-index: 2; flex-shrink: 0; text-align: center; width: min(94%, 960px); color: var(--rest-text); margin: 12px auto; }
+#restName-arabic { font-family: "Noto Naskh Arabic", "Traditional Arabic", serif; font-size: clamp(38px, 5vh, 60px); line-height: 1.5; }
+.rest-name-heading { font-size: clamp(17px, 2vw, 23px); line-height: 1.4; }
+#restName p { margin: 5px 0 0; font-size: clamp(14px, 1.6vw, 18px); line-height: 1.45; }
+#restName .rest-name-practice { color: var(--rest-muted); }
+@media (max-height: 800px) and (orientation: landscape) {
+  #restClock { font-size: clamp(64px, 16vh, 130px); }
+  .rest-cards { margin-top: 12px; }
+  #restName { margin: 6px auto; }
+}
+@media (prefers-reduced-motion: reduce) { #restStage { transition: none; } }
+
+/* Resilience lab: explicit textual status and touch-sized controls. */
+#resilienceCard summary { cursor: pointer; min-height: 44px; padding: 12px 0; font-weight: 600; }
+.resilience-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 12px; margin: 16px 0; }
+.resilience-node { border: 1px solid var(--border-strong); border-radius: 16px; padding: 14px; min-width: 0; overflow-wrap: anywhere; }
+.resilience-node-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.resilience-toggle { display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; }
+.resilience-toggle input { width: 24px; height: 24px; flex-shrink: 0; }
+.resilience-status { font-weight: 600; margin-top: 6px; }
+.resilience-direct { border-inline-start: 4px solid #d88a76; }
+.resilience-blocked { border-inline-start: 4px solid var(--accent); }
+.resilience-path, .resilience-plan { font-size: 14px; line-height: 1.55; white-space: pre-wrap; }
+.resilience-message { color: var(--accent); }
+.resilience-message:empty { display: none; }
+.resilience-form { display: grid; gap: 14px; margin: 16px 0; }
+.resilience-form > label { display: grid; gap: 8px; }
+.resilience-form input, .resilience-form textarea, #resilienceJson { width: 100%; }
+.resilience-form fieldset { border: 1px solid var(--border-strong); border-radius: 12px; min-width: 0; }
+.resilience-dependencies { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr)); gap: 4px 12px; }
+#resilienceTransfer > label { display: block; margin: 8px 0; }
+#resilienceEditor[hidden] { display: none; }
+#resilienceEditError { color: var(--accent); }

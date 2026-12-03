@@ -25,6 +25,7 @@
     climate: "Raumklima",
     weather: "Wetterverlauf",
     windows: "Zeitfenster",
+    resilience: "Resilienz-Zwilling",
     memory: "Home Memory",
     events: "Termine",
     notes: "Pinnwand"

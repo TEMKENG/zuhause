@@ -158,6 +158,8 @@ python -m unittest discover -s tests -v
 node tests/test_quotes.cjs
 node tests/test_frontend.cjs
 node tests/test_restinfo.cjs
+node tests/test_restnames.cjs
+node tests/test_resilience.cjs
 ```
 
 ### Ruhemodus: nächstes Gebet & nächster Termin
@@ -186,3 +188,22 @@ Die gemeinsame SQLite-Datenbank enthält pro Profil eine Kennung, den Vornamen u
 Kamerabilder werden nach jeder Auswertung verworfen und nie an den Server übertragen. Die Erkennung dient der Begrüßung und darf nie Zugang oder Berechtigungen steuern. Gesichtsähnlichkeit, Abdeckung, Licht und Kamerawinkel können die Zuordnung beeinflussen. Profile aus der früheren lokalen Version können nach ausdrücklicher Zustimmung desselben Bewohners übernommen werden. Beim erfolgreichen Übernehmen löscht die App die alte Kopie aus dem Browser.
 
 `node tests/test_frontend.cjs` prüft eindeutige und mehrdeutige Zuordnungen sowie die Wiederholsperre. Für einen Test am Tablet nutze die [HTTPS-Einrichtung](WEB_SYNC_DEPLOYMENT.md#4-https-für-die-tablet-kamera). Prüfe mit freiwilligen Testprofilen die Anmeldung, ein unbekanntes Gesicht, mehrere Personen, Weggehen und Wiederkommen, das Pausieren bei Tabwechsel und Ruhemodus sowie das Löschen eines Profils nach dem Neuladen. Prüfe die Tonausgabe mit der lokalen deutschen Stimme des Tablets.
+
+## Erweiterungen 2026-12-03 (getrennte Aufträge)
+
+### A – Namensrotation
+`allah-names.js` enthält die eingefrorenen 99 Datensätze. `restnames.js` besitzt den vom Renderzyklus unabhängigen Controller mit injizierbarer Zeit, Speicher, Timerfunktionen und Ereignisquellen. `INTERVAL_MS` ist zentral konfigurierbar. Fortschrittsformat und Quellen: [REST_NAMES.md](REST_NAMES.md). Die Browseranbindung verwendet das bereits bestehende `zuhause:rest`-Ereignis. Die vorhandenen Uhr-/Gebets-/Notizfunktionen bleiben erhalten.
+
+### B – Resilienz-Zwilling
+`resilience.js` implementiert validierten gerichteten azyklischen Graphen, transitive Ausfallfolgen, deduplizierte Ursachenpfade, marginalen Behebungsnutzen und Persistenz. `resilience-ui.js` bindet den Editor, Simulator und Import/Export an bestehende DOM-Helfer an. Keine API-/SQLite-Änderung: Modell und Probe gehören bewusst einem Browser. Die Karte lässt sich wie bestehende Widgets unter Einrichten ausblenden; die Einstellung dazu synchronisiert sich wie bisher, die lokalen Modelldaten nicht.
+
+Datenvertrag und Bewertungsrunden: [DISCOVERY_2026_12_03.md](DISCOVERY_2026_12_03.md). Reine Module exportieren CommonJS für Node-Tests; Browser-Globals heißen `ZuhauseAllahNames`, `ZuhauseRestNames`, `ZuhauseResilience`, `ZuhauseResilienceUI`.
+
+### Optionaler echter Browsertest (keine Laufzeitabhängigkeit)
+```sh
+# In einer separaten Entwicklungsumgebung:
+pip install playwright
+playwright install chromium
+python tests/browser_features.py
+```
+Auf minimalem Linux werden zusätzlich Chromium-Systembibliotheken benötigt. Der Test startet einen kurzlebigen statischen Server auf einem freien Loopback-Port, verwendet feste API-Fixtures und einen frischen Browserkontext; die produktive SQLite-Datei wird nicht geöffnet. Er prüft beide Features zusammen einschließlich einer echten Service-Worker-Installation und Offline-Neuladen. Die fünfminütige Browserrotation wird mit vor dem App-Start installierter virtueller Uhr geprüft; die Kernlogiktests verwenden zusätzlich einen unabhängig injizierten Scheduler. Die reguläre CI führt alle fünf Node-Suites ohne Browserinstallation aus.
