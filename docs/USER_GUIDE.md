@@ -104,6 +104,24 @@ Jede Routine lässt sich mit einem Tipp aktivieren/pausieren, bearbeiten oder du
 - Abgesagte und vergangene Termine erscheinen nicht. Ein **ganztägiger Termin** bleibt den ganzen Tag sichtbar, ein Termin mit Uhrzeit am selben Tag hat aber Vorrang. Sind weitere Termine geplant, steht „+N weitere“ dabei.
 - **Privatsphäre:** Unter **⚙ Einrichten → Ruhebildschirm & Privatsphäre** legst du fest, ob das Gebet und der Termin überhaupt erscheinen, ob statt des Titels nur „Privater Termin“ angezeigt wird und ob der Ort sichtbar ist. Die Einstellung gilt sofort auf allen Geräten.
 
+### 99 Namen Allahs – ohne Antippen lernen
+Im Ruhemodus steht unter den vorhandenen Karten ein Name Allahs: groß auf Arabisch, darunter eine deutsch lesbare Transliteration, Bedeutung, kurze Erklärung und ein Alltagsimpuls. Alle **fünf Minuten** erscheint automatisch ein anderer Name. Ein gemischter Zyklus enthält jeden der 99 Namen einmal; direktes Wiederholen am Zyklusübergang wird vermieden.
+
+Beim Verlassen pausiert die verbleibende Anzeigezeit. Beim erneuten Öffnen geht es mit demselben Namen weiter. Nach einer längeren Hintergrundpause wird einmal weitergeschaltet, nicht durch viele Namen gesprungen. Der Fortschritt gilt nur für diesen Browser; gelöschte Browserdaten setzen ihn zurück. Die Darstellung funktioniert nach erfolgreichem Offline-Caching ohne Netz. Kleine Bildschirme können im Ruhemodus scrollen; ein Tipp beendet ihn wie bisher.
+
+Die Texte sind Lernhilfen und Anregungen, keine überlieferten Bittgebetsformeln oder garantierten Wirkungen. Die Transliteration ist nur eine Ausspracheannäherung. Quellen und religiöse Einordnung: [99 Namen](REST_NAMES.md).
+
+### Resilienz-Zwilling – Ausfälle gedanklich durchspielen
+Im Cockpit **Resilienz-Zwilling → Ausfallprobe öffnen und Modell pflegen** öffnen:
+1. Beispiele wie Strom, Wasser, Router und Online-Arbeiten an die eigene Wohnung anpassen. **Bearbeiten** oder **+ Eintrag** erlaubt einen Namen, Voraussetzungen und eigene Vorsorge-/Kontakt-Notizen.
+2. Jede ausgewählte Voraussetzung ist erforderlich (**UND**, keine automatischen Ersatzwege). Hängt „Online-Arbeiten“ am „WLAN-Router“ und dieser am Strom, wird diese Kette sichtbar.
+3. Checkboxen markieren hypothetische direkte Ausfälle. Die Karten zeigen zusätzlich indirekt betroffene Tätigkeiten und ihre Ursachenpfade. Mehrere Ausfälle sind kombinierbar.
+4. Der Behebungsvergleich zeigt, wie viele **indirekte** Blockaden bei einer einzelnen angenommenen Behebung entfallen. Null bedeutet nicht „unwichtig“: weitere Voraussetzungen können fehlen. Die Reihenfolge ist keine Notfall- oder Sicherheitspriorität.
+5. **Alle Ausfälle zurücksetzen** löscht nur die Probe, nicht das Modell. Zum Löschen eines Eintrags müssen dessen Verwendungen als Voraussetzung vorher entfernt werden; Kreisabhängigkeiten werden abgewiesen.
+6. **JSON-Sicherung vorbereiten** erzeugt kopierbaren Text. Diesen privat sichern. Zum Import Text einfügen, prüfen lassen und Ersetzen bestätigen; fehlerhafte Sicherungen ändern das Modell nicht.
+
+**Datenschutz und Grenzen:** Nur auf diesem Gerät und Browser gespeichert, nicht in SQLite, nicht über Haushalts-Sync geteilt und **nicht im allgemeinen Server-Backup enthalten**. Für den Transfer die eigene JSON-Sicherung verwenden. Bei gesperrtem Speicher erscheint eine Warnung; Änderungen gelten dann nur bis zum Neuladen. Notizen können persönlich sein und sind für jeden mit Browserzugriff sichtbar. Es werden keine echten Ausfälle erkannt, Geräte gesteuert oder gefährliche Reparaturen empfohlen. Maximal 50 Einträge, jeweils 20 Voraussetzungen. Die Richtigkeit hängt vom eigenen Modell ab.
+
 ### Termine eintragen
 Im Cockpit unter **Kalender & Pläne** gibst du Titel, Datum, optional eine Uhrzeit und optional einen Ort ein. **Ohne Uhrzeit gilt der Termin als ganztägig.** Mit **Absagen** bleibt ein Termin sichtbar durchgestrichen, wird aber nicht mehr als nächster Termin angezeigt; **Reaktivieren** macht das rückgängig.
 

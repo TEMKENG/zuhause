@@ -195,6 +195,45 @@
             </div>
           </article>
 
+          <!-- Independent innovation: device-local hypothetical dependency twin. -->
+          <article class="card span-12" id="resilienceCard" data-widget="resilience">
+            <div class="card-head"><div><div class="card-kicker">Lokales Zukunftslabor · ohne Cloud</div><h2>Resilienz-Zwilling</h2></div></div>
+            <p class="muted">Was wäre, wenn etwas ausfällt? Erkunde die Abhängigkeiten deines Zuhauses und halte eigene Vorsorge fest.</p>
+            <p class="soft">Ausfallprobe, keine Live-Erkennung oder Sicherheitsberatung. Die Beispiele sind Annahmen – passe sie an dein Zuhause an. Alle Voraussetzungen gelten gemeinsam (UND). Nur auf diesem Gerät gespeichert, kein Haushalts-Sync.</p>
+            <details id="resilienceDetails">
+              <summary>Ausfallprobe öffnen und Modell pflegen</summary>
+              <p id="resilienceSummary" role="status"></p>
+              <p id="resilienceMessage" role="status" class="resilience-message"></p>
+              <div class="chip-row resilience-actions">
+                <button type="button" class="btn-primary btn-sm" id="resilienceAdd">+ Eintrag</button>
+                <button type="button" class="btn-ghost btn-sm" id="resilienceReset">Alle Ausfälle zurücksetzen</button>
+                <button type="button" class="btn-ghost btn-sm" id="resilienceExport">JSON-Sicherung vorbereiten</button>
+                <button type="button" class="btn-ghost btn-sm" id="resilienceRestoreDefaults">Beispiele wiederherstellen</button>
+              </div>
+              <div class="resilience-grid" id="resilienceList"></div>
+              <section id="resilienceRecovery" aria-label="Vergleich einzelner Behebungen"></section>
+              <section id="resilienceEditor" hidden>
+                <h3 id="resilienceEditTitle">Eintrag bearbeiten</h3>
+                <form id="resilienceForm" class="resilience-form">
+                  <label>Name <input id="resilienceLabel" required maxlength="80" autocomplete="off"></label>
+                  <fieldset><legend>Benötigt alle ausgewählten Voraussetzungen</legend><div id="resilienceDependencies" class="resilience-dependencies"></div></fieldset>
+                  <label>Eigene Vorsorge / Ansprechpartner / Notiz <textarea id="resiliencePlan" rows="3" maxlength="1200"></textarea></label>
+                  <p id="resilienceEditError" role="alert"></p>
+                  <div class="chip-row">
+                    <button class="btn-primary" type="submit">Speichern</button>
+                    <button class="btn-ghost" type="button" id="resilienceCancel">Abbrechen</button>
+                    <button class="btn-ghost" type="button" id="resilienceDelete">Eintrag löschen</button>
+                  </div>
+                </form>
+              </section>
+              <details id="resilienceTransfer"><summary>JSON-Sicherung kopieren oder importieren</summary>
+                <label for="resilienceJson">Lokale Sicherung (enthält alle eigenen Notizen)</label>
+                <textarea id="resilienceJson" rows="6" maxlength="150000" spellcheck="false"></textarea>
+                <button type="button" class="btn-ghost btn-sm" id="resilienceImport">Geprüfte Sicherung importieren …</button>
+              </details>
+            </details>
+          </article>
+
           <!-- Upcoming Events -->
           <article class="card span-6" data-widget="events">
             <div class="card-head">
@@ -550,6 +589,12 @@
         </section>
       </div>
     </div>
+    <section id="restName" aria-label="Ein Name Allahs" aria-live="off">
+      <div id="restName-arabic" lang="ar" dir="rtl"></div>
+      <div class="rest-name-heading"><strong id="restName-transliteration"></strong> · <span id="restName-meaning"></span></div>
+      <p id="restName-explanation"></p>
+      <p class="rest-name-practice" id="restName-practice"></p>
+    </section>
     <blockquote id="restQuote"></blockquote>
   </div>
 
@@ -569,8 +614,12 @@
   <script src="/static/js/memory.js"></script>
   <script src="/static/js/ambient.js"></script>
   <script src="/static/js/restinfo.js"></script>
+  <script src="/static/js/allah-names.js"></script>
+  <script src="/static/js/restnames.js"></script>
   <script src="/static/js/timewindows.js"></script>
   <script src="/static/js/residents.js"></script>
+  <script src="/static/js/resilience.js"></script>
+  <script src="/static/js/resilience-ui.js"></script>
   <script src="/static/js/app.js"></script>
 </body>
 </html>

@@ -95,3 +95,26 @@ Weitere Entscheidungen: C3 Lichtsaum **zurückgestellt** (als Akzent im Halo den
 - Routine-Trigger `good_window` (z. B. „Erinnere mich, wenn das Wäschefenster beginnt“). **Empfohlen**
 - Termin-Dauer erfassen statt pauschal 60 Minuten. **Empfohlen**
 - Eigene Profile in den Einstellungen anlegen. **Zurückgestellt**
+
+---
+
+## Innovationsrunde 2026-12-03 – unabhängiger Auftrag B
+
+Vollständige Repository-Abgrenzung, **fünf getrennte Rollenanalysen (keine echten Subagenten in dieser Umgebung)**, 15 Ideen, gewichtete Bewertungsmatrix 25/25/20/15/10/5, gegenseitige Kritik und technische Planung: [DISCOVERY_2026_12_03.md](DISCOVERY_2026_12_03.md).
+
+| Rang | Idee | Runde 1 | Runde 2 | Status |
+|---|---|---:|---:|---|
+| 1 | Resilienz-Zwilling | 8,75 | 8,80 | **Implementiert** – lokale Haushalts-Abhängigkeitsgraphen, kombinierte Ausfallprobe, Ursachenpfade, Behebungsvergleich, eigene Maßnahmen, Editor und JSON-Sicherung |
+| 2 | Sonnenfleck-Karte | 8,20 | 7,95 | **Zurückgestellt** – Fenstergeometrie/Verschattung fehlen |
+| 3 | Entscheidungs-Labor | 8,25 | 7,90 | **Empfohlen** als spätere unabhängige Untersuchung, nicht implementiert |
+| 4 | Wiederanlauf-Kapsel | 8,00 | 7,65 | **Zurückgestellt** – Nähe zu Notizen begrenzen |
+| 5 | Reparaturpass | 7,85 | 7,55 | **Zurückgestellt** – Katalogpflege/Kompatibilität |
+
+Raumvertrag **zurückgestellt**; Vergessensradar, Gegenbeispiel-Tester, Geräusch-Budget, Verbraucher-Pass, Kapazitäts-Kompass, Dokumenten-Wegweiser, Gesten-Spur und Zwei-Zeithorizonte **verworfen für diese Runde** (Gründe im Review). Kausal-Leinwand als eigenständige Idee **verworfen**; verständliche Erklärung realer Modellkanten als Teil des Gewinners umgesetzt. Frühere Backlog-Einträge bleiben in ihrem bisherigen Status: diese Runde hat sie nicht erneut als Innovation ausgewählt.
+
+Separater Pflichtauftrag A, **kein Discovery-Gewinner**: 99 Namen Allahs im Ruhemodus **implementiert**, siehe [REST_NAMES.md](REST_NAMES.md). Die alten Ruhemodus-/Grundfunktionsbeschreibungen sind um diese verbindliche Erweiterung zu ergänzen; Gebet, Termin und Wetter bleiben unverändert vorhanden.
+
+### Nächste Schritte zum neuen Gewinner
+- Optionale geräteübergreifende Speicherung mit expliziter Einwilligung und Konfliktauflösung: **Zurückgestellt**.
+- Echte Redundanzen (ODER-Gruppen, geprüfte Ersatzversorgung) statt nur UND-Kanten: **Empfohlen**, benötigt neues Modell und Tests.
+- Freiwillige, überprüfte Geräteanbindung: **Zurückgestellt**, aktuell keine automatische Ausfallerkennung.
