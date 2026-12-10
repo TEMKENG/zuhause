@@ -1,6 +1,6 @@
 # Zuhause. — Repository-Landkarte für Agenten
 
-Regeln: [AGENTS.md](AGENTS.md). Bewusst kurz halten (Ziel < 6 KB), nur bei Struktur-, Vertrags- oder Prüfbefehl-Änderungen anpassen. Fachdetails stehen in `docs/entwickler/`.
+Einstieg und Regeln: [AGENTS.md](AGENTS.md). Bewusst kurz halten (Ziel < 6 KB), nur bei Struktur-, Vertrags- oder Prüfbefehl-Änderungen anpassen. Fachdetails stehen in `docs/entwickler/`.
 
 ## Produkt und Stack
 
@@ -19,6 +19,7 @@ Privates Heimnetz-Dashboard fürs Tablet. Backend: Python-3-Standardbibliothek +
 | Bewohner & Kamera-Begrüßung | `static/js/residents.js`, Abschnitt in `server.py`/`storage.py` | `static/vendor/face-api/` nie lesen; Bilder bleiben im Browser; Begrüßung, nie Auth |
 | spacedesk | `backend/spacedesk.py`, `static/js/spacedesk.js` | nur TCP-28252-Probe + Start-URI |
 | Doku | betroffene Seite laut `docs/CONTEXT.md`; Navigation `mkdocs.yml` | keine echten Haushaltsdaten in Screenshots |
+| Tagesabschluss/Version | Skill `skills/zuhause-tagesabschluss/SKILL.md` | Version nur in `VERSION`; eine Version pro Übernahmetag |
 | Deployment, CI | `Dockerfile`, `.github/workflows/{ci-deploy,docs}.yml` | Pages-Quelle „GitHub Actions“ ist Repo-Einstellung |
 
 ## Datei-Landkarte
@@ -34,7 +35,8 @@ Privates Heimnetz-Dashboard fürs Tablet. Backend: Python-3-Standardbibliothek +
 | `tests/test_*.py`, `tests/test_*.cjs` | unittest gegen Temp-DB/Mock-Provider bzw. Node-Modultests; `browser_features.py` optional (Playwright) |
 | `scripts/pruefen.py`, `scripts/check_docs.py` | Alle Prüfungen in einem Aufruf; Doku-Links/Anker/Branch-Namen |
 | `docs/` + `mkdocs.yml` | MkDocs-Doku: `benutzer/`, `betrieb/`, `entwickler/`, `entscheidungen/` (historisch) |
-| `.claude/skills/zuhause-{aenderung,doku}/` | Abläufe „Änderung umsetzen“ und „Doku pflegen“ (auch in `AGENTS.md` verlinkt) |
+| `skills/zuhause-{aenderung,doku,tagesabschluss}/SKILL.md` | Abläufe „Änderung umsetzen“, „Doku pflegen“, „Tagesabschluss“ (in `AGENTS.md` verlinkt) |
+| `CHANGELOG.md`, `VERSION`, `scripts/changelog_tag.py` | Eine Version pro Übernahmetag; Skript schließt den Tag ab (Test `tests/test_changelog_tag.py`) |
 
 ## Prüfen
 

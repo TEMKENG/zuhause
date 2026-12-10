@@ -39,3 +39,7 @@ mkdocs serve        # lokale Vorschau auf http://127.0.0.1:8000
 ```
 
 Links zu Dateien außerhalb von `docs/` (Quellcode, `agent.md`) als GitHub-Link schreiben, sonst schlägt `--strict` fehl. Feste Anker mit `{#name}` hinter der Überschrift setzen.
+
+## Versionen & Changelog
+
+Jeder Tag, an dem Änderungen in `develop` übernommen werden, bekommt eine eigene Version (`X.Y.Z` → `X.Y.(Z+1)`). Die Version steht nur in `VERSION`. Neue Einträge kommen in `CHANGELOG.md` unter **Unreleased**; `python scripts/changelog_tag.py` schließt den Tag ab und trägt die Merge-Commits ein (`--dry-run` zeigt vorher das Ergebnis). Die Regeln stehen im Kopf des [Changelogs](https://github.com/TEMKENG/zuhause/blob/develop/CHANGELOG.md).
