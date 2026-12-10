@@ -1,1 +1,4 @@
 /static/vendor/face-api/*_model-shard* binary
+# Fremdcode und Bilder: nie in git diff/Agentenkontext ausgeben
+/static/vendor/** -diff linguist-vendored
+/docs/images/*.png binary

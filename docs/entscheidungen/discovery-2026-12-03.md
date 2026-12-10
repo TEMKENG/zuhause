@@ -1,5 +1,7 @@
 # Auftrag B – unabhängige Feature-Discovery und Umsetzung
 
+> Historischer Produktbeleg vom 03.12.2026. Maßgeblich für den aktuellen Stand ist der Code.
+
 ## Erneute Bestandsaufnahme nach Auftrag A
 
 Auftrag A ist implementiert und sein isolierter Test bestanden; 34 bestehende Python-Tests ebenfalls bestanden. Erneut verglichen: `FEATURE_BACKLOG.md`, Produktvision, Snapshot-Renderer, Klima/Wartungen/Routinen und Datenmodelle. Namensrotation ist **kein Kandidat**. Ausgeschlossen wurden insbesondere Zeitfenster/Halo, Übergaben, Vorratsrhythmus, Losgeh-Check, lernende Wartungen, Kamera-Layouts, Besuchsmodus, Datenfrische-Ampel, Snapshots/Undo und Klima-Gedächtnis. Keine dokumentierten Vorschläge werden als neue Idee umetikettiert.

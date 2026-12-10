@@ -1,4 +1,4 @@
-/* 99 Namen – Referenzen und redaktionelle Hinweise: docs/REST_NAMES.md. */
+/* 99 Namen – Referenzen und redaktionelle Hinweise: docs/entwickler/namen-im-ruhemodus.md. */
 (function (root) {
   "use strict";
   var names = [

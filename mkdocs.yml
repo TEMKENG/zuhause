@@ -1,0 +1,76 @@
+site_name: Zuhause. — Dokumentation
+site_description: Haushaltsdashboard fürs Heimnetz — Benutzerhandbuch, Betrieb, Architektur, API und Entscheidungen.
+repo_name: TEMKENG/zuhause
+repo_url: https://github.com/TEMKENG/zuhause
+edit_uri: edit/develop/docs/
+
+# Agenten-Bereichsvertrag, nicht für Leser
+exclude_docs: |
+  CONTEXT.md
+
+theme:
+  name: material
+  language: de
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: teal
+      accent: amber
+      toggle:
+        icon: material/weather-night
+        name: Zum Dunkelmodus wechseln
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: teal
+      accent: amber
+      toggle:
+        icon: material/weather-sunny
+        name: Zum Hellmodus wechseln
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.indexes
+    - navigation.top
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+
+plugins:
+  - search:
+      lang: de
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+
+nav:
+  - Startseite: index.md
+  - Benutzerhandbuch:
+      - Schnellstart & Einrichtung: benutzer/schnellstart.md
+      - Funktionen im Alltag: benutzer/funktionen.md
+      - Offline, Sicherung & Hilfe: benutzer/hilfe.md
+  - Betrieb:
+      - Heimnetz & Server: betrieb/heimnetz-und-server.md
+  - Entwicklung:
+      - Architektur & Datenmodell: entwickler/architektur.md
+      - REST-API: entwickler/api.md
+      - Entwicklung, Verträge & Tests: entwickler/entwicklung.md
+      - 99 Namen im Ruhemodus: entwickler/namen-im-ruhemodus.md
+  - Entscheidungen & Backlog:
+      - entscheidungen/index.md
+      - Projektvision: entscheidungen/projektvision.md
+      - Feature-Backlog: entscheidungen/feature-backlog.md
+      - Discovery 2026-12-03: entscheidungen/discovery-2026-12-03.md
