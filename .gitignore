@@ -8,3 +8,5 @@ media/*
 *.log
 .server.pid
 https-config.json
+site/
+.mkdocs-check/

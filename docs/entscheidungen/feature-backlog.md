@@ -1,8 +1,10 @@
 # Feature-Backlog & Innovationsrunden — Zuhause.
 
+> Historischer Backlog. Maßgeblich für den aktuellen Stand ist der Code; neue Ideen werden am Ende ergänzt.
+
 Status-Legende: **Implementiert** · **Empfohlen** · **Zurückgestellt** · **Verworfen**
 
-Bereits umgesetzte Grundfunktionen (siehe [PROJEKTVISION.md](./PROJEKTVISION.md)): Standort, Wetter, Gebetszeiten, Zweitbildschirm (spacedesk), Tagesbriefing, Klima-/Lüftungsassistent, Routinen, Ambient-Modi, Digital Home Memory, Live-Sync, QR-Kopplung, HTTPS, Bewohnerbegrüßung.
+Bereits umgesetzte Grundfunktionen (siehe [Projektvision](projektvision.md)): Standort, Wetter, Gebetszeiten, Zweitbildschirm (spacedesk), Tagesbriefing, Klima-/Lüftungsassistent, Routinen, Ambient-Modi, Digital Home Memory, Live-Sync, QR-Kopplung, HTTPS, Bewohnerbegrüßung.
 
 ---
 
@@ -100,7 +102,7 @@ Weitere Entscheidungen: C3 Lichtsaum **zurückgestellt** (als Akzent im Halo den
 
 ## Innovationsrunde 2026-12-03 – unabhängiger Auftrag B
 
-Vollständige Repository-Abgrenzung, **fünf getrennte Rollenanalysen (keine echten Subagenten in dieser Umgebung)**, 15 Ideen, gewichtete Bewertungsmatrix 25/25/20/15/10/5, gegenseitige Kritik und technische Planung: [DISCOVERY_2026_12_03.md](DISCOVERY_2026_12_03.md).
+Vollständige Repository-Abgrenzung, **fünf getrennte Rollenanalysen (keine echten Subagenten in dieser Umgebung)**, 15 Ideen, gewichtete Bewertungsmatrix 25/25/20/15/10/5, gegenseitige Kritik und technische Planung: [Discovery 2026-12-03](discovery-2026-12-03.md).
 
 | Rang | Idee | Runde 1 | Runde 2 | Status |
 |---|---|---:|---:|---|
@@ -112,7 +114,7 @@ Vollständige Repository-Abgrenzung, **fünf getrennte Rollenanalysen (keine ech
 
 Raumvertrag **zurückgestellt**; Vergessensradar, Gegenbeispiel-Tester, Geräusch-Budget, Verbraucher-Pass, Kapazitäts-Kompass, Dokumenten-Wegweiser, Gesten-Spur und Zwei-Zeithorizonte **verworfen für diese Runde** (Gründe im Review). Kausal-Leinwand als eigenständige Idee **verworfen**; verständliche Erklärung realer Modellkanten als Teil des Gewinners umgesetzt. Frühere Backlog-Einträge bleiben in ihrem bisherigen Status: diese Runde hat sie nicht erneut als Innovation ausgewählt.
 
-Separater Pflichtauftrag A, **kein Discovery-Gewinner**: 99 Namen Allahs im Ruhemodus **implementiert**, siehe [REST_NAMES.md](REST_NAMES.md). Die alten Ruhemodus-/Grundfunktionsbeschreibungen sind um diese verbindliche Erweiterung zu ergänzen; Gebet, Termin und Wetter bleiben unverändert vorhanden.
+Separater Pflichtauftrag A, **kein Discovery-Gewinner**: 99 Namen Allahs im Ruhemodus **implementiert**, siehe [99 Namen im Ruhemodus](../entwickler/namen-im-ruhemodus.md). Die alten Ruhemodus-/Grundfunktionsbeschreibungen sind um diese verbindliche Erweiterung zu ergänzen; Gebet, Termin und Wetter bleiben unverändert vorhanden.
 
 ### Nächste Schritte zum neuen Gewinner
 - Optionale geräteübergreifende Speicherung mit expliziter Einwilligung und Konfliktauflösung: **Zurückgestellt**.
