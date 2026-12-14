@@ -90,6 +90,7 @@
             </div>
             <p class="briefing-text" id="briefingSummary">Erstelle dein aktuelles Tagesbriefing …</p>
             <div class="chip-row" id="briefingHighlights"></div>
+            <button type="button" class="btn-ghost" data-jump="family" id="wasteBrief" hidden></button>
           </article>
 
           <!-- Spacedesk One-Click Cockpit Card -->
@@ -344,6 +345,99 @@
       <!-- TAB 5: FAMILY LISTS -->
       <section id="family" class="tab">
         <div class="grid">
+          <article class="card span-12" id="wasteCard" aria-labelledby="wasteTitle">
+            <h2 id="wasteTitle">Abfallkalender</h2>
+            <div id="wasteSource" class="muted"></div>
+            <div id="wasteNotice" role="status" hidden></div>
+            <div id="wasteRows"></div>
+            <details id="wasteAll" hidden>
+              <summary>Alle kommenden Abholungen</summary>
+              <ul id="wasteAgenda" tabindex="0" aria-label="Alle kommenden Abholungen"></ul>
+            </details>
+            <details id="wasteManage">
+              <summary>Kalender und Erinnerungen einrichten</summary>
+              <fieldset id="wasteControls">
+                <legend>1. Abfallkalender finden</legend>
+                <div class="form-inline">
+                  <label class="event-field">Ort oder PLZ<input id="wasteTown" maxlength="80" autocomplete="off" placeholder="z. B. 85049"></label>
+                  <button type="button" id="wasteLookup">Anbieter suchen</button>
+                </div>
+                <p id="wasteProvider" aria-live="polite"></p>
+                <div id="wasteAddress" hidden>
+                  <p class="muted">Jumomind liefert das Straßenverzeichnis. Beim Abruf erhält der Dienst die Gemeinde und eine Gebietsnummer, die eine einzelne Hausnummer bezeichnen kann.</p>
+                  <div class="form-inline" id="wasteChoice" hidden>
+                    <label class="event-field">Straße<input id="wasteStreet" list="wasteStreetList" autocomplete="off" placeholder="Straße auswählen"></label>
+                    <datalist id="wasteStreetList"></datalist>
+                    <label class="event-field">Hausnummer oder Gebiet<select id="wasteNumber"></select></label>
+                    <button type="button" id="wasteFetch">Termine prüfen</button>
+                  </div>
+                </div>
+                <section id="wasteGuide" aria-labelledby="wasteGuideTitle">
+                  <h3 id="wasteGuideTitle">So findest du deine Termine</h3>
+                  <div class="chip-row" id="wasteLinks"></div>
+                  <ol>
+                    <li id="wasteGuideFirst">Wähle auf der Website deiner Kommune Straße und Hausnummer aus.</li>
+                    <li>Suche nach „iCal“, „ICS“, „Kalender exportieren“ oder „Abonnieren“. Wenn es keinen Export gibt, kannst du eine PDF öffnen oder die Termine selbst eintragen.</li>
+                    <li id="wasteDevice"></li>
+                  </ol>
+                  <details><summary>Hilfe für Android und Computer</summary>
+                    <p><strong>Android</strong> · Lade die Datei im Browser herunter und wähle sie unten über „Dateien“ und „Downloads“ aus. Für ein Abo halte den Kalenderlink gedrückt und kopiere die Linkadresse.</p>
+                    <p><strong>Computer</strong> · Speichere die Datei im Downloadordner. Einen Abo-Link kopierst du per Rechtsklick auf den iCal-Link. Bei einer druckbaren Terminliste kannst du „Drucken“ und „Als PDF speichern“ versuchen.</p>
+                  </details>
+                </section>
+                <h3>2. Termine hinzufügen</h3>
+                <label class="event-field">ICS-Datei oder PDF öffnen
+                  <input type="file" id="wasteFile" accept=".ics,.pdf,text/calendar,application/pdf">
+                </label>
+                <p class="muted">PDF mit lesbarem Text und Datum pro Zeile. Scans und reine Farbraster bitte manuell übertragen.</p>
+                <div id="wasteShifts" hidden></div>
+                <details id="wasteSubscription">
+                  <summary>Kalenderlink abonnieren</summary>
+                  <p>Verwende einen direkten HTTPS- oder webcal-Link zu einem reinen Abfallkalender. Zum Abruf geht der Link über den Heimserver an den Anbieter. Nur dieser Browser speichert ihn und aktualisiert das Abo bei geöffneter App täglich.</p>
+                  <label class="event-field">Abo-Link<input type="url" autocomplete="off" spellcheck="false" id="wasteUrl" maxlength="4096" placeholder="https://…/kalender.ics"></label>
+                  <button type="button" id="wasteReadLink">Abo prüfen</button>
+                </details>
+                <details id="wasteManual">
+                  <summary>Termine selbst eintragen</summary>
+                  <p>Gib je Abfallart den ersten regulären Termin und den Abstand an. Prüfe Feiertage und passe Ausnahmen in der Vorschau an.</p>
+                  <div id="wasteRules"></div>
+                  <div class="chip-row">
+                    <button type="button" id="wasteAddRule">Abfallart hinzufügen</button>
+                    <button type="button" id="wasteBuild">Termine berechnen</button>
+                  </div>
+                </details>
+                <div id="wastePreview" hidden>
+                  <h3 tabindex="-1" id="wasteReview">3. Vorschau prüfen</h3>
+                  <p id="wastePreviewText"></p>
+                  <div id="wasteKinds"></div>
+                  <details id="wasteCheckDates" hidden>
+                    <summary>Termine prüfen und korrigieren</summary>
+                    <div id="wasteCorrections"></div>
+                  </details>
+                  <p class="muted" id="wasteReplaceHint">Übernehmen ersetzt den gemeinsamen Kalender samt Häkchen auf allen Geräten. Prüfe vorher die Abfallarten.</p>
+                  <label class="switch-row" id="wasteKeepLabel" hidden>Frühere Kalenderjahre samt Häkchen behalten<input id="wasteKeep" type="checkbox"></label>
+                  <div class="chip-row">
+                    <button type="button" class="btn-primary" id="wasteSave">Kalender übernehmen</button>
+                    <button type="button" id="wasteCancel">Abbrechen</button>
+                  </div>
+                </div>
+                <div id="wastePrefs" hidden>
+                  <label class="switch-row">Am Vorabend erinnern<input type="checkbox" id="wasteEnabled"></label>
+                  <label class="event-field">Uhrzeit in Deutschland<input type="time" id="wasteTime" value="18:00"></label>
+                  <label class="switch-row">Abfallarten heute und morgen im Ruhemodus zeigen<input type="checkbox" id="wasteShowRest"></label>
+                  <p class="muted">Hinweise erscheinen in der offenen App. Im Standby oder bei geschlossener App ist keine Zustellung garantiert.</p>
+                  <div class="chip-row">
+                    <button type="button" id="wasteSettings">Erinnerung speichern</button>
+                    <button type="button" id="wasteNotify">Systemhinweise auf diesem Gerät aktivieren</button>
+                    <button type="button" id="wasteRefresh">Termine aktualisieren</button>
+                    <button type="button" id="wasteUnsub">Abo beenden und Termine behalten</button>
+                    <button type="button" class="btn-danger" id="wasteClear">Kalender entfernen</button>
+                  </div>
+                </div>
+              </fieldset>
+            </details>
+            <div id="wasteStatus" role="status"></div>
+          </article>
           <article class="card span-6">
             <div class="card-kicker">Einkauf</div>
             <h2>Das brauchen wir</h2>
@@ -391,6 +485,40 @@
               <button class="btn-ghost" id="btnTimer25">25 Min</button>
               <button class="btn-ghost" id="btnTimerReset">Zurücksetzen</button>
             </div>
+          </article>
+
+          <article class="card span-12" id="finishCard" aria-labelledby="finishTitle">
+            <h2 id="finishTitle" tabindex="-1">Gemeinsam fertig</h2>
+            <p class="muted">Plane mehrere Dinge für dieselbe Uhrzeit. Du arbeitest an einem Teil, während andere schon von allein weiterlaufen.</p>
+            <form id="finishForm">
+              <div class="chip-row">
+                <label>Tag<select id="finishDay"><option>Heute</option><option>Morgen</option></select></label>
+                <label>Fertig um<input id="finishTime" type="time" required></label>
+              </div>
+              <p>Trage je Teil zuerst deine Arbeitszeit ein und danach die Wartezeit, etwa zum Garen.</p>
+              <div id="finishInputs"></div>
+              <div class="chip-row">
+                <button class="btn-primary" type="submit">Plan berechnen</button>
+                <button type="button" id="finishAdd">Teil hinzufügen</button>
+                <button type="button" id="finishExample">Küchenbeispiel</button>
+              </div>
+            </form>
+            <div id="finishRun" hidden>
+              <p id="finishGoal"></p>
+              <div class="chip-row">
+                <strong id="finishNext" role="status"></strong>
+                <span id="finishCountdown"></span>
+                <button class="btn-primary" id="finishStart">Jetzt starten</button>
+              </div>
+              <ol id="finishRows"></ol>
+              <div class="chip-row">
+                <button id="finishUndo">Letzten Start zurücknehmen</button>
+                <button id="finishEdit">Neu planen</button>
+                <button id="finishClear">Plan löschen</button>
+              </div>
+            </div>
+            <p id="finishError" role="alert"></p>
+            <p class="muted">Nur in diesem Browser. Hinweise erscheinen in der offenen App. Im Standby kann das Gerät sie verpassen.</p>
           </article>
 
           <article class="card span-12">
@@ -589,6 +717,7 @@
         </section>
       </div>
     </div>
+    <div id="wasteRest" hidden></div>
     <section id="restName" aria-label="Ein Name Allahs" aria-live="off">
       <div id="restName-arabic" lang="ar" dir="rtl"></div>
       <div class="rest-name-heading"><strong id="restName-transliteration"></strong> · <span id="restName-meaning"></span></div>
@@ -620,6 +749,11 @@
   <script src="/static/js/residents.js"></script>
   <script src="/static/js/resilience.js"></script>
   <script src="/static/js/resilience-ui.js"></script>
+  <script src="/static/js/finish.js"></script>
+  <script src="/static/js/finish-ui.js"></script>
+  <script src="/static/js/waste.js"></script>
+  <script src="/static/js/waste-setup.js"></script>
+  <script src="/static/js/waste-ui.js"></script>
   <script src="/static/js/app.js"></script>
 </body>
 </html>

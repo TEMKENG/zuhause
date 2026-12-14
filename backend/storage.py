@@ -13,6 +13,7 @@ import json
 import pathlib
 import sqlite3
 from typing import Any, Dict, Iterator, List, Optional
+from backend import waste
 
 
 DEFAULT_SETTINGS: Dict[str, Any] = {
@@ -176,6 +177,7 @@ class Storage:
 
     def _init_schema(self) -> None:
         with self.connect() as db:
+            db.execute("CREATE TABLE IF NOT EXISTS waste_calendar(id INTEGER PRIMARY KEY, payload TEXT NOT NULL)")
             db.execute(
                 """
                 CREATE TABLE IF NOT EXISTS items(
@@ -640,9 +642,24 @@ class Storage:
             return db.execute("DELETE FROM residents WHERE id = ?", (resident_id,)).rowcount > 0
 
     # --- Full Backup Export ---
+    def get_waste(self) -> Dict[str, Any]:
+        with self.connect() as db:
+            row = db.execute("SELECT payload FROM waste_calendar WHERE id=1").fetchone()
+            return json.loads(row[0]) if row else waste.empty()
+
+    def save_waste(self, calendar: Dict[str, Any]) -> bool:
+        with self.connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute("SELECT payload FROM waste_calendar WHERE id=1").fetchone()
+            if calendar["revision"] != (json.loads(row[0])["revision"] if row else 0) + 1:
+                return False
+            db.execute("INSERT OR REPLACE INTO waste_calendar VALUES(1, ?)", (json.dumps(calendar),))
+            return True
+
     def export_backup(self) -> Dict[str, Any]:
         return {
             "exported_at": utc_now_iso(),
+            "waste": self.get_waste(),
             "items": self.list_items(),
             "memories": self.list_memories(),
             "routines": self.list_routines(),

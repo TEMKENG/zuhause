@@ -25,7 +25,7 @@ class QuietHandler(http.server.SimpleHTTPRequestHandler):
             self.path = '/static' + self.path
         try:
             super().do_GET()
-        except (BrokenPipeError, ConnectionResetError):
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
             pass  # A browser switching offline may cancel an in-flight static request.
 
     def log_message(self, *args):
@@ -101,7 +101,52 @@ def run():
             page.locator('#resilienceReset').click()
             expect(page.locator('#resilienceSummary')).to_contain_text('Keine Ausfälle')
             context.set_offline(False)
+            page.locator('[data-tab="pause"]').click()
+            page.locator('#finishAdd').click()
+            expect(page.locator('#finishInputs fieldset')).to_have_count(3)
+            page.locator('#finishInputs button').last.click()
+            page.locator('#finishExample').click()
+            page.locator('#finishInputs input').first.fill('Kartoffeln <img src=x>')
+            for width in (1280, 1024, 800, 390, 320):
+                page.set_viewport_size({'width':width, 'height':844})
+                assert page.locator('#finishCard').evaluate('(e)=>e.scrollWidth<=e.clientWidth+1'), width
+            page.locator('#finishForm button[type=submit]').click()
+            expect(page.locator('#finishNext')).to_contain_text('Kartoffeln')
+            expect(page.locator('#finishCard img')).to_have_count(0)
+            assert page.locator('#finishCard').evaluate('(e)=>e.scrollWidth<=e.clientWidth+1')
+            page.clock.fast_forward(17 * 60000)
+            page.evaluate('ZuhauseAmbient.exitRestMode()')
+            expect(page.locator('#finishNext')).to_contain_text('Jetzt starten')
+            expect(page.locator('#finishGoal')).to_contain_text('später')
+            page.locator('#finishStart').click()
+            expect(page.locator('#finishNext')).to_contain_text('Gemüse')
+            expect(page.locator('#finishStart')).to_be_disabled()
+            goal = page.locator('#finishGoal').text_content()
+            page.locator('#finishRows button').first.click()
+            expect(page.locator('#finishRows li').first).to_contain_text('30 Min. Warten')
+            assert page.locator('#finishGoal').text_content() != goal
+            page.locator('#finishUndo').click()
+            expect(page.locator('#finishNext')).to_contain_text('Kartoffeln')
+            page.locator('#finishEdit').click()
+            expect(page.locator('#finishInputs input').first).to_have_value('Kartoffeln <img src=x>')
+            page.locator('#finishForm button[type=submit]').click()
+            page.locator('#finishClear').click()
+            assert page.evaluate('localStorage.getItem("zuhause.finish.v1")') is None
+            page.locator('#finishInputs input[maxlength]').first.fill('A')
+            page.locator('#finishInputs input[maxlength]').last.fill('B')
+            page.locator('#finishForm button[type=submit]').click()
+            page.locator('#finishStart').click()
+            page.clock.fast_forward(301000)
+            page.evaluate('ZuhauseAmbient.exitRestMode()')
+            page.locator('#finishStart').click()
+            page.clock.fast_forward(301000)
+            page.evaluate('ZuhauseAmbient.exitRestMode()')
+            expect(page.locator('#finishNext')).to_have_text('Alle Zeiten abgelaufen')
+            page.locator('#finishClear').click()
+            page.set_viewport_size({'width':1280, 'height':800})
             # Real five-minute UI deadline using browser virtual clock.
+            # Exercise maximum rightward clock drift across desktop-to-phone resizing.
+            page.evaluate('window.savedRandom = Math.random; Math.random = () => 0.999')
             page.locator('#btnRestTop').click()
             expect(page.locator('#rest')).to_be_visible()
             first = page.locator('#restName-arabic').text_content()
@@ -124,6 +169,7 @@ def run():
                 assert boxes[0]['y'] + boxes[0]['height'] <= boxes[1]['y'] + 1
                 assert boxes[1]['y'] + boxes[1]['height'] <= boxes[2]['y'] + 1
                 assert page.locator('#rest').evaluate('(e)=>e.scrollWidth<=e.clientWidth+1')
+            page.evaluate('Math.random = window.savedRandom; delete window.savedRandom')
             page.evaluate('ZuhauseAmbient.exitRestMode()')
             page.clock.fast_forward(1200000)
             page.evaluate('ZuhauseAmbient.enterRestMode()')
@@ -142,17 +188,25 @@ def run():
             offline_page.wait_for_function("async () => !!(await caches.match('/static/js/resilience-ui.js')) && !!(await caches.match('/static/js/allah-names.js'))")
             offline_page.locator('#resilienceDetails > summary').click()
             offline_page.locator('#resilience-fail-water').check()
+            offline_page.locator('[data-tab="pause"]').click()
+            offline_page.locator('#finishExample').click()
+            offline_page.locator('#finishForm button[type=submit]').click()
+            offline_page.locator('#finishStart').click()
             offline_page.unroute('**/api/**', api)
             offline_context.set_offline(True)
             offline_page.reload()
             expect(offline_page.locator('#connText')).to_contain_text('Offline')
             offline_page.locator('#resilienceDetails > summary').click()
             expect(offline_page.locator('#resilience-fail-water')).to_be_checked()
+            offline_page.locator('[data-tab="pause"]').click()
+            expect(offline_page.locator('#finishNext')).to_contain_text('Gemüse')
+            offline_page.locator('#finishUndo').click()
+            expect(offline_page.locator('#finishNext')).to_contain_text('Kartoffeln')
             offline_page.locator('#btnRestTop').click()
             expect(offline_page.locator('#restName-arabic')).not_to_be_empty()
             assert not errors, errors
             browser.close()
-            print('PASS: Chromium UI, CRUD, cycles, persistence, XSS, JSON import/export, offline actions, real 5-minute rotation, task isolation, four responsive layouts, service-worker offline reload, no JS errors.')
+            print('PASS: Chromium UI, finish planner incl. delayed starts and offline reload, CRUD, cycles, persistence, XSS, JSON import/export, offline actions, real 5-minute rotation, task isolation, responsive layouts, no JS errors.')
     finally:
         server.shutdown()
         server.server_close()

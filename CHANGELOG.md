@@ -17,6 +17,16 @@ Alle wesentlichen Änderungen an `Zuhause.` stehen in dieser Datei. Die Gliederu
 
 ## [Unreleased]
 
+### Added
+
+- Der **Einrichtungsassistent** findet kommunale Webseiten und hilft auf Android und am Computer beim Übernehmen von Kalenderlinks, PDF-Listen und wiederkehrenden Abholungen.
+- Der **Abfallkalender** erkennt regionale Anbieter, übernimmt kommunale ICS-Termine und erinnert am Vorabend, bis jemand im Haushalt das Rausstellen bestätigt.
+- **Gemeinsam fertig** plant Handgriffe und Wartezeiten vom Wunschzeitpunkt zurück und passt offene Schritte bei Verzögerungen auch offline an.
+
+### Fixed
+
+- Die Uhr im Ruhemodus bleibt beim Wechsel auf ein schmales Display innerhalb der verfügbaren Breite.
+
 ### Changed
 
 - **Agenten arbeiten mit weniger Kontext** (#7): `AGENTS.md` ist der einzige Einstieg und verlinkt alle Dokumente und Skills, `agent.md` ist ein kompakter Aufgaben-Router, der nur bei Struktur- oder Vertragsänderungen gepflegt wird. Wiederkehrende Abläufe liegen als Skills unter `skills/` (Änderung, Doku, Tagesabschluss). `CLAUDE.md` entfällt.
