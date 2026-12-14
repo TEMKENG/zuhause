@@ -82,7 +82,8 @@
     if (!restEl || !isVisible(restEl) || !stage) return;
     var dx = (Math.random() * 2 - 1) * 2.5;
     var dy = (Math.random() * 2 - 1) * 1;
-    stage.style.transform = "translate(" + dx.toFixed(2) + "vw, " + dy.toFixed(2) + "vh)";
+    // Keep the horizontal drift relative to the stage even mid-transition on rotation.
+    stage.style.transform = "translate(" + dx.toFixed(2) + "%, " + dy.toFixed(2) + "vh)";
   }
 
   function enterRestMode() {

@@ -399,6 +399,31 @@ class TestHttpServer(unittest.TestCase):
         with opener.open(req, timeout=5) as resp:
             return resp.status, json.loads(resp.read().decode("utf-8"))
 
+    def test_waste_calendar_shared_revision_and_backup(self):
+        pair = ["2099-01-01", "Papier"]
+        create = dict(action="replace", revision=0, events=[pair, pair])
+        with self.assertRaises(urllib.error.HTTPError) as denied:
+            self._req("/api/waste", create, key=None)
+        self.assertEqual(denied.exception.code, 403)
+        denied.exception.close()
+        subscriber, events = self.ctx.sync_bus.subscribe("tablet")
+        try:
+            data = self._req("/api/waste", create)[1]["waste"]
+            self.assertEqual(data["events"], [pair])
+            self.assertEqual(events.get(timeout=2)["data"]["scope"], "waste")
+            self.assertFalse(self.ctx.storage.save_waste(data))
+            self._req("/api/waste", dict(action="mark", event=pair, done=True, revision=1))
+            with self.assertRaises(urllib.error.HTTPError) as stale:
+                self._req("/api/waste", create)
+            self.assertEqual(stale.exception.code, 409)
+            stale.exception.close()
+            self.assertEqual(self._req("/api/dashboard")[1]["waste"]["done"], [pair])
+            self.assertEqual(self._req("/api/backup")[1]["waste"]["events"], [pair])
+            self._req("/api/waste", dict(action="clear", revision=2))
+            self.assertEqual(self.ctx.storage.get_waste()["events"], [])
+        finally:
+            self.ctx.sync_bus.unsubscribe(subscriber)
+
     def test_resident_roster_and_templates_use_shared_storage(self):
         action = {"action": "add", "name": "Thibou", "samples": [[0.1] * 128 for _ in range(3)]}
         with self.assertRaises(urllib.error.HTTPError) as missing_consent:

@@ -25,6 +25,28 @@ Architektur und Datenmodell: [Architektur](architektur.md).
 | `GET`/`POST` | `/api/spacedesk/status` · `/api/spacedesk/config` | TCP-Probe auf `<host>:28252` + Start-URIs bzw. Speichern von `host`, `port`, `mode` (`android_app`\|`html5_viewer`), `auto_reconnect`. |
 | `GET` | `/api/backup` · `/api/media` · `/media/<file>` | JSON-Export (ohne `api_cache`/`residents`) bzw. Path-Traversal-geschützte Medienauslieferung (`serve_safe_file`). |
 
+## Abfallkalender {#abfallkalender}
+
+`GET /api/dashboard` enthält `waste_cities` (Gemeinde-ID auf Ort und Postleitzahlen) und `waste` mit `revision`, `events`, `done`, `city`, `area`, `updated`, `reminder` und `rest`. Ein Termin ist ein Paar aus ISO-Datum und Abfallart.
+
+`POST /api/waste` verwendet dieselbe Authentifizierung und LAN-Prüfung. Das JSON-Limit beträgt hier 512.000 Bytes. Die Aktion steht in `action`.
+
+| Aktion | Eingabe und Ergebnis |
+|---|---|
+| `directory` | `name` als Ort oder PLZ liefert `matches`, den aufgelösten Ort `town` und optional `website` aus Wikidata |
+| `feed` | Direkte öffentliche HTTPS- bzw. webcal-URL im JSON-Feld `url`, erfordert den echten Schlüssel-Header. Liefert den Kalendertext `ics` ohne Speicherung |
+| `syncFeed` | `feedId`, `revision` und gefilterte `events` aktualisieren das zugehörige Abo und erhalten passende Häkchen |
+| `unsubscribe` | Beendet die Zuordnung zum Abo und behält die Termine |
+| `streets` | `city` als Zeichenkette liefert `streets` mit Straße und Paaren aus Hausnummer und Gebietskennung |
+| `preview` | `city` und `area` liefern `events` ohne Speicherung |
+| `replace` | `city` und `area` für Direktabruf oder 1–2.000 `events` mit `kind` (ics, pdf, manual). Optional `keepEarlier: true` für frühere ICS-Jahre oder eine zufällige `feedId` aus 32 Hexzeichen für Abos |
+| `refresh` | Ruft die gespeicherte Direktquelle erneut ab und erhält passende Häkchen |
+| `mark` | `event` als vorhandenes Paar und `done` als Boolean |
+| `settings` | `reminder` als HH:MM oder leere Zeichenkette und `rest` als Boolean |
+| `clear` | Entfernt die gespeicherten Termine, Quelle und Häkchen |
+
+Alle Schreibaktionen erwarten die gelesene `revision`, liefern `waste` und senden ein SSE-Update mit Scope `waste`. Konflikte liefern HTTP 409, ungültige Daten 400, Größenüberschreitungen 413 und Anbieterfehler 502. Bei Fehlern bleibt der vorherige Stand erhalten.
+
 ## Sensor-Webhook (Home Assistant / ESPHome)
 
 ```sh

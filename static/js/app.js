@@ -111,6 +111,7 @@
     applyWidgetVisibility(appearance);
 
     global.ZuhauseBriefing.render(snap.briefing);
+    global.ZuhauseWasteUI.render(snap, fromOfflineCache, function () { loadDashboard(true); });
     global.ZuhauseClimate.render(snap.climate, function () { loadDashboard(true); });
     global.ZuhauseRoutines.render(snap.routines, snap.active_routines, function () { loadDashboard(true); });
     global.ZuhauseMemory.render(snap.memories, function () { loadDashboard(true); });
@@ -568,6 +569,8 @@
     $("restDate").textContent = d.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" });
 
     global.ZuhauseRestInfo.update(d.getTime());
+    global.ZuhauseFinishUI.tick(d.getTime());
+    global.ZuhauseWasteUI.tick(d);
 
     if (state.timerEnd) {
       var s = Math.max(0, Math.ceil((state.timerEnd - Date.now()) / 1000));
@@ -874,6 +877,7 @@
   // Boot
   global.ZuhauseAmbient.initStars();
   bindEvents();
+  global.ZuhauseFinishUI.init();
   tick();
   loadDashboard(false);
   loadMedia();

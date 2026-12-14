@@ -22,6 +22,7 @@ import urllib.parse
 from http.server import BaseHTTPRequestHandler
 from typing import Any, Callable, Dict, Optional
 
+from backend import waste, waste_links
 from backend.intelligence import (
     analyze_climate,
     build_daily_briefing,
@@ -239,6 +240,8 @@ class AppContext:
             "active_routines": active_routines,
             "ambient": ambient,
             "memories": memories,
+            "waste": self.storage.get_waste(),
+            "waste_cities": waste.CITIES,
             "items": items,
             "sensors": sensors,
             "spacedesk": spacedesk,
@@ -310,6 +313,8 @@ def make_handler(ctx: AppContext):
                 self.send_payload({"error": "Nicht gefunden"}, 404)
                 return
             mime = mimetypes.guess_type(target.name)[0] or "application/octet-stream"
+            if target.suffix == ".mjs":
+                mime = "text/javascript"
             if mime.startswith("text/") or mime in ("application/javascript", "application/json"):
                 mime += "; charset=utf-8"
             self.send_payload(target.read_bytes(), 200, mime)
@@ -493,7 +498,7 @@ def make_handler(ctx: AppContext):
                 return self.send_payload({"error": "Bewohnerprofile benötigen einen sicheren Zugang im Heimnetz."}, 403)
 
             try:
-                body = self.read_json()
+                body = self.read_json(512000 if path == "/api/waste" else 32768)
             except OverflowError:
                 return self.send_payload({"error": "Anfrage zu groß"}, 413)
             except (ValueError, json.JSONDecodeError):
@@ -501,6 +506,37 @@ def make_handler(ctx: AppContext):
 
             try:
                 origin = self.headers.get("X-Device-Id", "")
+                if path == "/api/waste":
+                    action = body.get("action")
+                    if action == "feed":
+                        if not self.headers.get("X-Family-Key"):
+                            return self.send_payload({"error": "Heimnetzschlüssel im Header erforderlich."}, 403)
+                        return self.send_payload({"ics": waste_links.feed(body.get("url"))})
+                    if action == "directory":
+                        name = str(body.get("name", "")).strip()
+                        names = waste.places_for(name)
+                        try:
+                            matches = waste.directory(name, names)
+                        except waste.Unavailable:
+                            matches = []
+                        town = name
+                        if name.isdigit():
+                            town = "Hamburg" if "hamburg" in names else next(iter(names)).title() if len(names) == 1 else ""
+                        return self.send_payload({"matches": matches, "town": town,
+                                                  "website": waste_links.municipality(town)})
+                    if action == "streets":
+                        return self.send_payload({"streets": waste.streets(body.get("city"))})
+                    if action == "preview":
+                        return self.send_payload({"events": waste.collections(body.get("city"), body.get("area"))})
+                    current = ctx.storage.get_waste()
+                    conflict = {"error": "Kalender wurde inzwischen geändert. Bitte erneut prüfen."}
+                    if body.get("revision") != current["revision"]:
+                        return self.send_payload(conflict, 409)
+                    calendar = waste.change(current, body)
+                    if not ctx.storage.save_waste(calendar):
+                        return self.send_payload(conflict, 409)
+                    ctx.sync_bus.publish("waste", origin=origin)
+                    return self.send_payload({"waste": calendar})
                 if path == "/api/residents":
                     action = body.get("action")
                     if action == "add":
@@ -597,6 +633,8 @@ def make_handler(ctx: AppContext):
                     return self.send_payload({"ok": True, "sensor": sensor})
 
                 return self.send_payload({"error": "Endpunkt nicht gefunden"}, 404)
+            except waste.Unavailable as exc:
+                return self.send_payload({"error": str(exc)}, 502)
             except (ValueError, KeyError, TypeError) as exc:
                 return self.send_payload({"error": str(exc) or "Ungültige Eingabe"}, 400)
 

@@ -120,3 +120,19 @@ Separater Pflichtauftrag A, **kein Discovery-Gewinner**: 99 Namen Allahs im Ruhe
 - Optionale geräteübergreifende Speicherung mit expliziter Einwilligung und Konfliktauflösung: **Zurückgestellt**.
 - Echte Redundanzen (ODER-Gruppen, geprüfte Ersatzversorgung) statt nur UND-Kanten: **Empfohlen**, benötigt neues Modell und Tests.
 - Freiwillige, überprüfte Geräteanbindung: **Zurückgestellt**, aktuell keine automatische Ausfallerkennung.
+
+## Innovationsrunde 2026-12-14
+
+Fünf echte, gestaffelt eingesetzte Agenten lieferten 23 Vorschläge. Alle fünf bewerteten anschließend sämtliche 16 konsolidierten Konzepte. Rangpunkte je Liste von 5 bis 1, bei Gleichstand zählt die Zahl der Nennungen.
+
+| Rang | Konzept | Punkte | Status und wichtigster Einwand |
+|---|---|---:|---|
+| 1 | [Gemeinsam fertig](../benutzer/funktionen.md#gemeinsam-fertig) | 25 | **Implementiert**. Feste Starts, eine Person und parallele Wartephasen. Keine Hintergrundgarantie. |
+| 2 | Offline-Einkaufsabgleich | 16 | **Empfohlen**. Versionskonflikte mit Löschungen einzeln auflösen. |
+| 3 | Terminpaket verschieben | 8 | **Empfohlen**. Vier Nennungen. Erfordert atomare Änderungen und Kollisionsvorschau. |
+| 4 | Bewegliche Boxen finden | 8 | **Empfohlen**. Drei Nennungen. Fundorte müssen beim Umräumen aktuell bleiben. |
+| 5 | Lernpensum mit Ausnahmetagen | 6 | **Empfohlen**. Überlastung nach Ausfällen kennzeichnen. |
+
+**Empfohlen** sind außerdem Netzfreigaben je Dienst. **Zurückgestellt** sind Zuschnitt aus Restmaterial, Möbelstellprobe, Prognoseänderungen, Lückentexte, Ladenkombinationen, alternative Aufgabengruppen und Sicherungsprobe. **Verworfen** als eigenständige Funktionen sind stille Antwortkarten (Zustellung unsicher), Zeitumstellungsprüfung (besser im Terminformular) und Kistenpassung (Einführweg ungeprüft).
+
+Der [Rückwärtsplaner](../entwickler/architektur.md#gemeinsam-fertig) löst ein anderes Problem als die Suche nach freien Wetterfenstern. Er koordiniert aktive Arbeit für ein vorgegebenes Ziel und berücksichtigt bereits verstrichene Zeit.

@@ -16,6 +16,8 @@ Privates Heimnetz-Dashboard fürs Tablet. Backend: Python-3-Standardbibliothek +
 | Cockpit-UI, PWA, Ambient, Ruhemodus | `index.html`, `static/css/app.css`, `static/js/{app,ambient,restinfo}.js` (alle per `grep -n`), `static/sw.js` | Neue/umbenannte Assets in `SHELL_ASSETS` + Cacheversion (`sw.js`) und Script-Reihenfolge (`api.js` → Module → `app.js`); DOM nur über `ZuhauseAPI.el()`/`textContent` |
 | 99 Namen | `static/js/restnames.js`; Vertrag `docs/entwickler/namen-im-ruhemodus.md` | `allah-names.js` (27 KB Daten) nur per `grep`; ein Timeout, kein Polling, nur `localStorage` |
 | Resilienz-Zwilling | `static/js/resilience{,-ui}.js` | nur browserlokal, DAG ≤ 50 Knoten; keine Live-Ausfallerkennung behaupten |
+| Gemeinsam fertig | `static/js/finish{,-ui}.js`, `app.js` | ein lokaler Plan mit 2–8 Teilen, bestätigte Starts fixieren, vorhandenen Sekundentakt nutzen |
+| Abfallkalender | `backend/waste{,_links}.py`, `storage.py`, `server.py`, `static/js/waste{,-setup,-ui}.js` | ICS und PDF im Browser, Abo-Link nur lokal, gemeinsamer Plan mit Revision und SSE. Playwright mit `python tests/browser_waste.py` und `python tests/browser_waste_setup.py` |
 | Bewohner & Kamera-Begrüßung | `static/js/residents.js`, Abschnitt in `server.py`/`storage.py` | `static/vendor/face-api/` nie lesen; Bilder bleiben im Browser; Begrüßung, nie Auth |
 | spacedesk | `backend/spacedesk.py`, `static/js/spacedesk.js` | nur TCP-28252-Probe + Start-URI |
 | Doku | betroffene Seite laut `docs/CONTEXT.md`; Navigation `mkdocs.yml` | keine echten Haushaltsdaten in Screenshots |

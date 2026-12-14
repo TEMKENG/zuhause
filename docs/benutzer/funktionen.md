@@ -12,6 +12,52 @@ Mit einem Tipp auf **☀ / ☾** in der oberen Leiste wechselst du jederzeit zwi
 ## Tagesbriefing
 Direkt oben im Cockpit fasst `Zuhause.` deinen Tag automatisch in natürlicher Sprache zusammen: erwartete Temperaturen, Regenhinweise, bereits vergangene und nächste Gebetszeiten, Sonnenauf-/-untergang, heutige Termine sowie fällige Haushaltswartungen.
 
+## Abfallkalender {#abfallkalender}
+
+Unter **Haushalt & Listen → Abfallkalender** siehst du die nächste Leerung je Abfallart. **Alle kommenden Abholungen** öffnet die vollständige Liste. Das Tagesbriefing zeigt die nächste Abholung und führt per Tipp zurück zum Kalender.
+
+### Ort finden und Termine übernehmen
+
+1. Öffne **Kalender und Erinnerungen einrichten**. Zuhause. schlägt den eingerichteten Ort vor. Du kannst einen anderen Ortsnamen oder eine fünfstellige Postleitzahl eingeben.
+2. Für **Ingolstadt** und die 30 Gemeinden im **Landkreis Eichstätt** erkennt die App den Anbieter lokal. Prüfe bei gleichnamigen Orten den Landkreis. Tippe auf **Straßen laden** und wähle den Listeneintrag für die Straße und die passende Hausnummer oder das Abfuhrgebiet.
+3. Öffne **Termine prüfen** und kontrolliere Abfallarten und Zeitraum. Mit **Kalender übernehmen** ersetzt du den Kalender und seine Häkchen für den ganzen Haushalt.
+
+Beim Direktabruf lädt der Heimserver das öffentliche Straßenverzeichnis. Jumomind erhält die Gemeinde und beim Abruf die Gebietskennung. Diese kann einer einzelnen Hausnummer entsprechen. Bei geöffneter App wird der Plan nach 24 Stunden aktualisiert. **Termine aktualisieren** startet den Abruf sofort. Bei einem Ausfall bleiben die gespeicherten Termine erhalten. Die App übernimmt Feiertagsverschiebungen aus der Quelle.
+
+Für andere Orte öffnet sich die Anleitung automatisch. **Anbieter suchen** prüft das [MyMüll-Verzeichnis](https://www.mymuell.de/app/orte) und fragt mit dem Ortsnamen bei Wikipedia und Wikidata nach der offiziellen Website. **PLZ online suchen** sendet die eingegebene PLZ zuvor an Zippopotam.us. Bei mehreren gleichnamigen Orten prüfe den Treffer selbst. Wenn die Suche keinen eindeutigen Treffer liefert, kannst du die Websuche öffnen oder einen Kalender ohne Ortseingabe erstellen.
+
+### Beispiel Hamburg
+
+Gib **Hamburg** ein oder suche nach **20095**. Öffne die [Stadtreinigung Hamburg](https://www.stadtreinigung.hamburg/abfuhrkalender/) im Assistenten. Wähle Straße und Hausnummer und bestätige deine Berechtigung nur, wenn sie zutrifft. Prüfe [Terminänderungen](https://www.stadtreinigung.hamburg/entsorgung-recycling/terminaenderungen/) besonders am Jahreswechsel. Die Website bietet eine persönliche Übersicht und E-Mail-Erinnerungen. Ein Download oder ein abonnierbarer Link ist je nach Anbieter und Ansicht verfügbar.
+
+Auf **Android** findest du gespeicherte Dateien meist unter **Dateien → Downloads**. Halte einen Abo-Link gedrückt, um seine Adresse zu kopieren. Am **Computer** wählst du die Datei im Downloadordner aus oder kopierst die Linkadresse mit der rechten Maustaste. Bei druckbaren Listen kannst du **Drucken → Als PDF speichern** versuchen.
+
+### ICS-Datei einer Kommune importieren
+
+Lade im kommunalen Abfallkalender die iCal-Datei für deine Adresse herunter, etwa bei den [Ingolstädter Kommunalbetrieben](https://www.in-kb.de/Abfall/Abfallkalender) oder beim [Landkreis Eichstätt](https://www.landkreis-eichstaett.de/buergerservice/themen/abfallwirtschaft/muellabfuhrtermine). Wähle **ICS-Datei oder PDF öffnen**. Kontrolliere die Bezeichnungen, entferne private Angaben und wähle unerwünschte Einträge ab. Nur die ausgewählten Namen und Tage gehen an den Heimserver.
+
+Die Datei darf bis zu 2 MB und 2.000 Abholungen enthalten. Einzeltermine sowie begrenzte tägliche und einfache wöchentliche Serien sind möglich. Bei komplexen Serien wähle im Quellkalender den Export einzelner Termine. Ein Dateiimport ist eine Momentaufnahme. Importiere Änderungen erneut. Beim Folgejahr kannst du frühere Jahre samt Häkchen behalten. Die App warnt, wenn weniger als 35 Tage bis zum letzten Termin bleiben.
+
+### Kalenderlink abonnieren
+
+Füge unter **Kalenderlink abonnieren** einen direkten HTTPS- oder webcal-Link für Abholtermine ein. **Abo prüfen** lädt die Datei über den Heimserver. Prüfe die Namen und wähle die Abfallarten. **Kalender übernehmen** ersetzt den gemeinsamen Kalender. Der Link bleibt im Speicher dieses Browsers. Verwende dafür ein vertrauenswürdiges Gerät und einen reinen Abfallkalender. Ein Abo-Link kann vertrauliche Angaben enthalten.
+
+Der einrichtende Browser aktualisiert die gewählten Abfallarten bei geöffneter App nach 24 Stunden oder über **Termine aktualisieren**. Die weiteren Geräte sehen die Termine. Nach dem Löschen der Browserdaten oder bei geänderten Bezeichnungen des Anbieters musst du das Abo erneut einrichten. **Abo beenden und Termine behalten** stoppt die Aktualisierung.
+
+### PDF und eigene Abholtermine
+
+Öffne eine PDF mit lesbarem Text und möglichst genau einem Datum und der Abfallart pro Zeile. Vergleiche unter **Termine prüfen und korrigieren** alle Treffer mit der Vorlage. Du kannst einzelne Daten ändern oder auslassen. Scans, Farbraster und mehrdeutige Tabellen können fehlen oder falsch zugeordnet werden.
+
+**Termine selbst eintragen** erzeugt aus dem ersten Termin, dem Wochenabstand und dem letzten gewünschten Datum eine Liste. Wähle **Einmalig** für einen einzelnen Termin. Ergänze weitere Abfallarten und tippe auf **Termine berechnen**. Nach dem Enddatum braucht der Plan neue Eingaben.
+
+Eine PDF mit einer erkannten Tabelle **Abweichende Abfuhrtermine** liefert Ersatztermine. Öffne sie vor dem Berechnen des regulären Rhythmus. Der Assistent verschiebt nur die passenden einzelnen Tage. Kontrolliere in der Vorschau, ob die Tabelle für deine Abfallarten gilt. Bei bereits korrigierten Terminen wähle **Verschiebungen entfernen**. Erst **Kalender übernehmen** speichert deine Auswahl für den Haushalt.
+
+### Vorabend und Erinnerungen
+
+Die Erinnerung beginnt standardmäßig um **18 Uhr deutscher Zeit**. Unter **Erinnerung speichern** kannst du die Uhrzeit ändern oder die Erinnerung ausschalten. Bei passender stündlicher Regenprognose für den eingestellten Wetterort erscheint ein zusätzlicher Hinweis. Der Ruhemodus zeigt Abfallarten erst nach deiner Freigabe. **Systemhinweise auf diesem Gerät aktivieren** benötigt die Browserberechtigung. Bei geschlossener App, im Standby oder im Hintergrund können Hinweise ausbleiben.
+
+Tippe auf **Tonne rausgestellt** oder **Sack rausgestellt**. Das Häkchen gilt für diesen Abholtag auf allen verbundenen Geräten. Du kannst es wieder zurücknehmen. Offline bleibt der zuletzt geladene Kalender lesbar. Änderungen benötigen den Heimserver.
+
 ## Wetter & Raumklima
 Im Tab **≈ Wetter & Klima** findest du den 5-Tage-Trend sowie den intelligenten Lüftungs- und Raumklima-Assistenten:
 - Analysiert Außentemperatur, relative und absolute Luftfeuchtigkeit, Taupunkt sowie Niederschlag.
@@ -59,6 +105,21 @@ Im Cockpit **Resilienz-Zwilling → Ausfallprobe öffnen und Modell pflegen** ö
 6. **JSON-Sicherung vorbereiten** erzeugt kopierbaren Text. Diesen privat sichern. Zum Import Text einfügen, prüfen lassen und Ersetzen bestätigen; fehlerhafte Sicherungen ändern das Modell nicht.
 
 **Datenschutz und Grenzen:** Nur auf diesem Gerät und Browser gespeichert, nicht in SQLite, nicht über Haushalts-Sync geteilt und **nicht im allgemeinen Server-Backup enthalten**. Für den Transfer die eigene JSON-Sicherung verwenden. Bei gesperrtem Speicher erscheint eine Warnung; Änderungen gelten dann nur bis zum Neuladen. Notizen können persönlich sein und sind für jeden mit Browserzugriff sichtbar. Es werden keine echten Ausfälle erkannt, Geräte gesteuert oder gefährliche Reparaturen empfohlen. Maximal 50 Einträge, jeweils 20 Voraussetzungen. Die Richtigkeit hängt vom eigenen Modell ab.
+
+## Gemeinsam fertig {#gemeinsam-fertig}
+
+Unter **Auszeit & Medien** findest du den Planer beim Timer. Mit **Küchenbeispiel** kannst du ihn direkt ausprobieren.
+
+1. Wähle **Heute** oder **Morgen** und die gewünschte Endzeit.
+2. Gib für zwei bis acht Teile jeweils einen Namen, deine **Arbeit** (1 bis 180 Minuten) und die anschließende Zeit für **Warten** (0 bis 720 Minuten) ein. Während der Wartezeit kannst du bereits den nächsten Teil vorbereiten.
+3. Tippe auf **Plan berechnen**. Die Balken zeigen auf derselben Zeitachse zuerst deine Arbeit in der Akzentfarbe, danach die Wartezeit in Grau.
+4. Bestätige den Beginn mit **Jetzt starten** oder **Früher starten**. Solange du an einem Teil arbeitest, ist der nächste Start gesperrt. Mit **Letzten Start zurücknehmen** korrigierst du einen versehentlichen Tipp.
+
+Für ein Essen um 19 Uhr startest du im Beispiel um 18:30 Uhr mit den Kartoffeln, um 18:42 Uhr mit dem Gemüse und um 18:54 Uhr mit dem Salat. Brauchen die Kartoffeln länger, tippe bei ihnen auf **+5 Min. warten**. Die App rechnet die offenen Starts neu und zeigt, wann alles fertig sein kann. Bereits laufende Teile behalten ihren Start. Bei Überschneidungen können einzelne Teile früher fertig werden.
+
+Der Plan geht von einer Person aus. Ob ein Gerät frei ist oder das Essen tatsächlich gar ist, musst du selbst prüfen. Die Hinweise erscheinen in der App. Im Standby oder im Hintergrund können sie ausbleiben. Beim Zurückkehren zählt die verstrichene Zeit mit.
+
+Der berechnete Plan bleibt nur in diesem Browser, auch nach einem Offline-Neustart mit zwischengespeicherter App. Andere Personen im selben Browser können ihn sehen. **Neu planen** übernimmt die Eingaben und verwirft die Starts. **Plan löschen** entfernt den Plan. Bei gesperrtem Speicher gehen Änderungen beim Neuladen verloren.
 
 ## Termine eintragen
 Im Cockpit unter **Kalender & Pläne** gibst du Titel, Datum, optional eine Uhrzeit und optional einen Ort ein. **Ohne Uhrzeit gilt der Termin als ganztägig.** Mit **Absagen** bleibt ein Termin sichtbar durchgestrichen, wird aber nicht mehr als nächster Termin angezeigt; **Reaktivieren** macht das rückgängig.
