@@ -10,3 +10,6 @@ media/*
 https-config.json
 site/
 .mkdocs-check/
+
+src-tauri/target/
+src-tauri/gen/

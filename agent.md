@@ -10,7 +10,7 @@ Privates Heimnetz-Dashboard fürs Tablet. Backend: Python-3-Standardbibliothek +
 
 | Aufgabe | Lesen (nur das) | Beachten |
 |---|---|---|
-| HTTP, Auth, LAN-Schutz, SSE, TLS | `server.py` (per `grep -n`), `backend/{sync,lifecycle}.py`, `static/js/api.js`; Vertrag `docs/entwickler/api.md` | `X-Family-Key` zeitkonstant; `/api/residents` nur privates LAN + echter Header (kein `?key=`) + TLS/Loopback |
+| HTTP, Auth, LAN-Schutz, SSE, TLS | `server.py` (per `grep -n`), `backend/{sync,lifecycle}.py`, `static/js/api.js`; Vertrag `docs/entwickler/api.md` | `X-Family-Key` oder signierte Sitzung, keine URL-Schlüssel. Bewohner nur im privaten LAN mit Header und TLS/Loopback |
 | SQLite-Schema, Backup | `backend/storage.py`; Schema `docs/entwickler/architektur.md` | Migrationen additiv und idempotent; `connect()` schließt im `finally` (Windows-Locks); `/api/backup` ohne `residents`/`api_cache` |
 | Wetter, Gebete, Klima, Briefing, Routinen, Memory, Zeitfenster | `backend/{providers,intelligence}.py`, passendes `static/js/{briefing,climate,routines,memory,timewindows}.js` | Koordinaten vor Open-Meteo/AlAdhan runden (`round_coord`); ohne Sensor ≤ 6 h keine Innenwerte erfinden; `event` mit `done = 1` = abgesagt |
 | Cockpit-UI, PWA, Ambient, Ruhemodus | `index.html`, `static/css/app.css`, `static/js/{app,ambient,restinfo}.js` (alle per `grep -n`), `static/sw.js` | Neue/umbenannte Assets in `SHELL_ASSETS` + Cacheversion (`sw.js`) und Script-Reihenfolge (`api.js` → Module → `app.js`); DOM nur über `ZuhauseAPI.el()`/`textContent` |
@@ -22,6 +22,7 @@ Privates Heimnetz-Dashboard fürs Tablet. Backend: Python-3-Standardbibliothek +
 | spacedesk | `backend/spacedesk.py`, `static/js/spacedesk.js` | nur TCP-28252-Probe + Start-URI |
 | Doku | betroffene Seite laut `docs/CONTEXT.md`; Navigation `mkdocs.yml` | keine echten Haushaltsdaten in Screenshots |
 | Tagesabschluss/Version | Skill `skills/zuhause-tagesabschluss/SKILL.md` | Version nur in `VERSION`; eine Version pro Übernahmetag |
+| Windows, Android | `src-tauri/`, `scripts/app_build.py`, `tests/desktop_start.py` | Heimserver separat, Version aus `VERSION` |
 | Deployment, CI | `Dockerfile`, `.github/workflows/{ci-deploy,docs}.yml` | Pages-Quelle „GitHub Actions“ ist Repo-Einstellung |
 
 ## Datei-Landkarte

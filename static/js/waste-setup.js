@@ -115,6 +115,14 @@
     return /^(?:\d{5}\s+)?Hamburg(?:, Deutschland)?$/i.test(name.trim());
   }
 
+  function calendar(town) {
+    var name = town.trim().toLowerCase().replace(/^\d{5}\s+/, "").replace(/, deutschland$/, "");
+    if (name === "berlin") return ["Berliner Stadtreinigung", "https://www.bsr.de/abfuhrkalender"];
+    if (name === "münchen" || name === "muenchen") return ["AWM München",
+      "https://www.awm-muenchen.de/abfall-entsorgen/muelltonnen/abfuhrkalender"];
+    return null;
+  }
+
   function guide(town, website) {
     var api = global.ZuhauseAPI, $ = api.$, el = api.el;
     var box = $("wasteLinks"), hh = isHamburg(town);
@@ -126,9 +134,10 @@
     if (hh) {
       link("Stadtreinigung Hamburg öffnen", hamburg + "abfuhrkalender/");
       link("Terminänderungen prüfen", hamburg + "entsorgung-recycling/terminaenderungen/");
+    } else if (calendar(town)) {
+      var source = calendar(town);
+      link(source[0] + " · Abfuhrkalender", source[1]);
     } else if (website) link(website.name + " · Website laut Wikidata", website.url);
-    if (!hh && town && !/^\d+$/.test(town)) link("Abfallkalender im Web suchen",
-      "https://duckduckgo.com/?q=" + encodeURIComponent(town + " Stadt Abfallkalender Müllabfuhr ICS"));
     $("wasteGuideFirst").textContent = hh ?
       "Wähle bei der Stadtreinigung Straße und Hausnummer. Bestätige die Berechtigung nur, wenn sie für dich gilt. Prüfe den Jahreswechsel gesondert." :
       "Öffne die Abfallseite deiner Kommune und wähle Straße und Hausnummer.";
@@ -169,7 +178,7 @@
   }
 
   var setup = { expand: expand, readLines: readLines, pdf: pdf, guide: guide,
-    isHamburg: isHamburg, addRule: addRule, rules: rules };
+    calendar: calendar, isHamburg: isHamburg, addRule: addRule, rules: rules };
   if (typeof module !== "undefined" && module.exports) module.exports = setup;
   else global.ZuhauseWasteSetup = setup;
 })(this);

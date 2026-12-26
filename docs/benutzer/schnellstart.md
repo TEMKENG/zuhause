@@ -16,11 +16,12 @@ Mit **Zuhause.** kannst du ein ungenutztes Tablet als gemeinsame Anlaufstelle f�
 1. **Server auf dem Windows-PC starten:**
    - Doppelklicke auf `Starten.cmd` im Projektordner (oder führe `python server.py` aus).
    - Das Konsolenfenster zeigt deine lokale Adresse und deine **WLAN-Adresse** an:
-     - `Zuhause. Lokal: http://127.0.0.1:8765/#<ZUGANGSSCHLÜSSEL>` (für den PC selbst)
-     - `Zuhause. WLAN:  http://<PC-WLAN-IP>:8765/#<ZUGANGSSCHLÜSSEL>` (für Tablet & Smartphone im selben WLAN)
+     - `Zuhause. Lokal: http://127.0.0.1:8765/` (für den PC selbst)
+     - `Zuhause. WLAN:  http://<PC-WLAN-IP>:8765/` (für Tablet & Smartphone im selben WLAN)
+   - Kopple zuerst den PC wie unten beschrieben.
 2. **Auf Tablet & Smartphone öffnen (am einfachsten per QR-Code):**
    - Klicke auf dem PC in `Zuhause.` oben rechts auf **⊞ QR-Code** (oder unter *⚙ Einrichten*) und scanne den Code einfach mit der Kamera deines Handys oder Tablets im **selben WLAN** – kein Abtippen langer URLs nötig!
-   - Alternativ die angezeigte **WLAN-Adresse inklusive `#<ZUGANGSSCHLÜSSEL>`** direkt im Browser öffnen. Für die freiwillige persönliche Begrüßung verwende die [HTTPS-Adresse](../betrieb/heimnetz-und-server.md#https-kamera).
+   - Öffne alternativ die **WLAN-Adresse**. Gib auf jedem Gerät im Feld **Zugangsschlüssel vom Heimserver** den Inhalt von `access.key` im Datenverzeichnis ein (bei entsprechender Konfiguration den Wert von `ZUHAUSE_ACCESS_KEY`). Wähle **Gerät verbinden**. Die Sitzung gilt 30 Tage. Verwende im WLAN möglichst die [HTTPS-Adresse](../betrieb/heimnetz-und-server.md#https-kamera).
    - Änderungen auf dem Handy sind sofort in Echtzeit auf Tablet und PC sichtbar.
    - **Tipp:** Wenn der Browser **„Zum Startbildschirm hinzufügen“** anbietet, kannst du Zuhause. danach direkt über das Symbol öffnen.
 

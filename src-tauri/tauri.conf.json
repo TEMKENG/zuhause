@@ -1,0 +1,16 @@
+{
+  "productName": "Zuhause",
+  "identifier": "de.heimnetz.zuhause",
+  "build": { "frontendDist": "shell" },
+  "app": {
+    "windows": [{
+      "title": "Zuhause.",
+      "url": "http://127.0.0.1:8765/",
+      "width": 1280, "height": 800
+    }]
+  },
+  "bundle": {
+    "targets": ["nsis"],
+    "icon": ["icons/icon.ico", "icons/icon.png"]
+  }
+}

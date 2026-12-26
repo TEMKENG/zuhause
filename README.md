@@ -15,7 +15,7 @@ Voraussetzung auf dem Windows-PC ist nur **Python 3** (ohne Zusatzpakete). Table
    New-NetFirewallRule -DisplayName "Zuhause Dashboard" -Direction Inbound -Protocol TCP -LocalPort 8765 -Action Allow -Profile Private
    ```
 2. `Starten.cmd` doppelklicken oder `python server.py` ausführen.
-3. Auf dem Tablet den **⊞ QR-Code** scannen oder die angezeigte WLAN-Adresse mit `#<SCHLÜSSEL>` öffnen.
+3. Am PC die angezeigte Adresse öffnen und den Schlüssel aus `access.key` eingeben. Auf dem Tablet den **⊞ QR-Code** scannen und separat koppeln. [Windows- und Android-Build](docs/entwickler/entwicklung.md#tauri).
 
 Alles Weitere: [Schnellstart & Einrichtung](docs/benutzer/schnellstart.md), [Funktionen](docs/benutzer/funktionen.md), [Heimserver, Docker & HTTPS](docs/betrieb/heimnetz-und-server.md).
 

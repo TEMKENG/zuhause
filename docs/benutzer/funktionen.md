@@ -2,6 +2,10 @@
 
 Das Cockpit ist deine zentrale Startansicht mit Uhrzeit, aktuellem Wetter, **Tagesbriefing**, **Zweitbildschirm-Schnellstart**, **Gebetszeiten-Countdown**, **Raumklima-Hinweis**, anstehenden Wartungen, Terminen und der Familien-Pinnwand.
 
+## Ohne Verbindung zum Heimserver
+
+Öffne das Dashboard zuerst über HTTPS oder auf dem Server-PC über die lokale Adresse. Bei einer Unterbrechung zeigt es danach den letzten gespeicherten Stand. Neue Einkäufe, Aufgaben, Notizen und Termine tragen den Hinweis **Wartet auf Verbindung**. Lass das Dashboard beim Wiederverbinden geöffnet oder öffne es erneut. Erst nach dem Abgleich sehen andere Geräte die Einträge. Löschen und Abhaken brauchen eine Verbindung. Beim Löschen der Browserdaten gehen ausstehende Einträge verloren.
+
 ## Cockpit im Dunkelmodus
 ![Zuhause. Cockpit im Dunkelmodus](../images/cockpit-dark.png)
 
@@ -24,7 +28,7 @@ Unter **Haushalt & Listen → Abfallkalender** siehst du die nächste Leerung je
 
 Beim Direktabruf lädt der Heimserver das öffentliche Straßenverzeichnis. Jumomind erhält die Gemeinde und beim Abruf die Gebietskennung. Diese kann einer einzelnen Hausnummer entsprechen. Bei geöffneter App wird der Plan nach 24 Stunden aktualisiert. **Termine aktualisieren** startet den Abruf sofort. Bei einem Ausfall bleiben die gespeicherten Termine erhalten. Die App übernimmt Feiertagsverschiebungen aus der Quelle.
 
-Für andere Orte öffnet sich die Anleitung automatisch. **Anbieter suchen** prüft das [MyMüll-Verzeichnis](https://www.mymuell.de/app/orte) und fragt mit dem Ortsnamen bei Wikipedia und Wikidata nach der offiziellen Website. **PLZ online suchen** sendet die eingegebene PLZ zuvor an Zippopotam.us. Bei mehreren gleichnamigen Orten prüfe den Treffer selbst. Wenn die Suche keinen eindeutigen Treffer liefert, kannst du die Websuche öffnen oder einen Kalender ohne Ortseingabe erstellen.
+Für Berlin und München erscheinen direkt die offiziellen Kalender von BSR und AWM. Die Adressauswahl erfolgt dort. Für andere Orte öffnet sich die Anleitung automatisch. **Anbieter suchen** prüft das [MyMüll-Verzeichnis](https://www.mymuell.de/app/orte) und fragt mit dem Ortsnamen bei Wikipedia und Wikidata nach der offiziellen Website. **PLZ online suchen** sendet die eingegebene PLZ zuvor an Zippopotam.us. Bei mehreren gleichnamigen Orten prüfe den Treffer selbst. Wenn die Suche keinen eindeutigen Treffer liefert, kannst du eine ICS-Datei importieren oder einen Kalender ohne Ortseingabe erstellen.
 
 ### Beispiel Hamburg
 

@@ -1,7 +1,6 @@
 """Zero-dependency QR Code SVG generator (ISO/IEC 18004, Byte mode, ECC Level L).
 
-Generates crisp, locally rendered SVG QR codes for Wi-Fi pairing URLs without
-ever sending the secret access key to any external service.
+Renders the server address locally. Pairing credentials are entered separately.
 Supports QR versions 1 through 10 (up to 271 UTF-8 bytes).
 """
 

@@ -43,3 +43,18 @@ Links zu Dateien außerhalb von `docs/` (Quellcode, `agent.md`) als GitHub-Link 
 ## Versionen & Changelog
 
 Jeder Tag, an dem Änderungen in `develop` übernommen werden, bekommt eine eigene Version (`X.Y.Z` → `X.Y.(Z+1)`). Die Version steht nur in `VERSION`. Neue Einträge kommen in `CHANGELOG.md` unter **Unreleased**; `python scripts/changelog_tag.py` schließt den Tag ab und trägt die Merge-Commits ein (`--dry-run` zeigt vorher das Ergebnis). Die Regeln stehen im Kopf des [Changelogs](https://github.com/TEMKENG/zuhause/blob/develop/CHANGELOG.md).
+
+## Tauri-Client für Windows und Android {#tauri}
+
+Der Client öffnet den separat gestarteten Python-Heimserver in einer WebView. Das Paket enthält weder den Server noch Zugangsdaten. Die Serveradresse steht beim Build fest. Das Skript übernimmt die Version aus `VERSION`. Voraussetzung sind Node mit npx, Rust und die Build-Werkzeuge der Zielplattform.
+
+- Windows mit lokalem Server und WebView2 benötigt `python scripts/app_build.py windows`. Standardadresse ist `http://127.0.0.1:8765/`. Für einen anderen Heimserver ergänze `--server https://heimserver.local:8765/` mit deiner Adresse.
+- Android benötigt JDK, SDK, NDK, ANDROID_HOME, NDK_HOME und das Rust-Ziel aarch64-linux-android. `python scripts/app_build.py android --server https://heimserver.local:8765/` bereitet eine ARM64-Debug-APK vor. Verwende ein vom Gerät akzeptiertes Zertifikat. Der Android-Build ist noch unbestätigt.
+
+Nach dem ersten Laden bleiben bei Internetausfall Listen und Termine über den Heimserver verfügbar. Ohne Verbindung zum Heimserver zeigt der Service Worker auf HTTPS oder Loopback den letzten Snapshot. Lokale Planer funktionieren weiter. Neue Einkäufe, Aufgaben, Notizen und Termine warten lokal auf die Übertragung. Löschen und Statuswechsel erfordern den Heimserver. Beim Wiederverbinden lädt das Dashboard den Serverstand und startet Live-Sync erneut.
+
+### Windows-Messung
+
+Version 0.0.4, x64, NSIS mit WebView2-Voraussetzung, Installer 1 633 402 Byte (1,56 MiB). Bei freiem Port 8765 misst `python tests/desktop_start.py` vom Prozessstart der Release-EXE bis zum Eingang der ersten Dashboard-Anfrage am lokalen Testserver. Fünf Starts mit einem anfangs leeren WebView2-Profil ergaben 2157, 482, 480, 5837 und 665 ms. Median 665 ms. Beim erneuten Build über das Skript ergaben sich 1410, 441, 447, 481 und 470 ms (Median 470 ms). Die Messung endet vor der Antwort und dem vollständigen Rendern. Laufzeit des Python-Servers und WebView2-Installation sind ausgenommen.
+
+Die sechs Handbuchbilder erzeugt `python tests/browser_screenshots.py` mit Playwright, Chromium, Testdatenbank und simulierten Diensten.

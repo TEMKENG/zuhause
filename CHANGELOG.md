@@ -17,8 +17,14 @@ Alle wesentlichen Änderungen an `Zuhause.` stehen in dieser Datei. Die Gliederu
 
 ## [Unreleased]
 
+### Security
+
+- Geräte koppeln sich über ein Sitzungscookie, sodass Links und QR-Codes keinen Zugangsschlüssel mehr preisgeben.
+
 ### Added
 
+- Neue Einkäufe, Aufgaben, Notizen und Termine werden nach einem Verbindungsausfall automatisch übertragen.
+- Der Tauri-Client öffnet das Dashboard unter Windows in einem eigenen Fenster.
 - Der **Einrichtungsassistent** findet kommunale Webseiten und hilft auf Android und am Computer beim Übernehmen von Kalenderlinks, PDF-Listen und wiederkehrenden Abholungen.
 - Der **Abfallkalender** erkennt regionale Anbieter, übernimmt kommunale ICS-Termine und erinnert am Vorabend, bis jemand im Haushalt das Rausstellen bestätigt.
 - **Gemeinsam fertig** plant Handgriffe und Wartezeiten vom Wunschzeitpunkt zurück und passt offene Schritte bei Verzögerungen auch offline an.
@@ -29,6 +35,7 @@ Alle wesentlichen Änderungen an `Zuhause.` stehen in dieser Datei. Die Gliederu
 
 ### Changed
 
+- Der Abfallassistent verweist ohne externe Suchseite direkt auf kommunale Kalender.
 - **Agenten arbeiten mit weniger Kontext** (#7): `AGENTS.md` ist der einzige Einstieg und verlinkt alle Dokumente und Skills, `agent.md` ist ein kompakter Aufgaben-Router, der nur bei Struktur- oder Vertragsänderungen gepflegt wird. Wiederkehrende Abläufe liegen als Skills unter `skills/` (Änderung, Doku, Tagesabschluss). `CLAUDE.md` entfällt.
 - **Ein Prüfbefehl** (#7): `python scripts/pruefen.py` führt Syntax-, Python- und Node-Tests mit kurzer Ausgabe aus und findet neue Tests selbst; die CI nutzt ihn und läuft bei reinen Doku-Änderungen nicht.
 - **Versionen nach Übernahmetag** (#7): `VERSION` und `scripts/changelog_tag.py` führen die Regel aus woche. ein; die bisherigen Tage sind rückwirkend als 0.0.1 bis 0.0.4 eingetragen.

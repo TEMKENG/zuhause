@@ -320,11 +320,11 @@ class TestZuhauseIntelligence(unittest.TestCase):
         self.assertFalse(is_local_lan_client("192.168.0.15", forwarded_for="203.0.113.5"))
 
     def test_qr_code_svg_generation(self):
-        url = "http://192.168.1.10:8765/#example-dummy-test-key-1234567890"
+        url = "http://192.168.1.10:8765/"
         matrix = generate_qr_matrix(url)
         size = len(matrix)
         self.assertEqual(size, len(matrix[0]))
-        self.assertGreaterEqual(size, 29)
+        self.assertEqual(size, 25)
         # Verify ISO/IEC 18004 format info bits match at both top-left & bottom-left/top-right (L, Mask 0 = 0x77C4)
         tl = [(8, 0), (8, 1), (8, 2), (8, 3), (8, 4), (8, 5), (8, 7), (8, 8), (7, 8), (5, 8), (4, 8), (3, 8), (2, 8), (1, 8), (0, 8)]
         br = [(size - 1, 8), (size - 2, 8), (size - 3, 8), (size - 4, 8), (size - 5, 8), (size - 6, 8), (size - 7, 8),
@@ -385,6 +385,32 @@ class TestHttpServer(unittest.TestCase):
         self.server.shutdown()
         self.server.server_close()
         self.tmp.cleanup()
+
+    def test_pairing_cookie(self):
+        base = f"http://127.0.0.1:{self.port}"
+        client = urllib.request.build_opener(urllib.request.ProxyHandler({}), urllib.request.HTTPCookieProcessor())
+        def request(path, **kwargs):
+            return client.open(urllib.request.Request(base + path, **kwargs), timeout=5)
+        for key in ["wrong", "test-secret-key"]:
+            if key == "wrong":
+                with self.assertRaises(urllib.error.HTTPError):
+                    request("/api/pairing", data=b"", headers={"X-Family-Key": key})
+                continue
+            with request("/api/pairing", data=b"", headers={"X-Family-Key": key}) as response:
+                cookie = response.headers["Set-Cookie"]
+                self.assertIn("HttpOnly", cookie)
+                self.assertIn("SameSite=Strict", cookie)
+                self.assertNotIn(key, cookie)
+        with self.assertRaises(urllib.error.HTTPError):
+            request("/api/dashboard")
+        with self.assertRaises(urllib.error.HTTPError):
+            self._req("/api/dashboard?key=test-secret-key", key=None)
+        headers = {"X-Zuhause-Client": "dashboard"}
+        with request("/api/dashboard", headers=headers) as response:
+            self.assertEqual(response.status, 200)
+        self.ctx.token = "rotated"
+        with self.assertRaises(urllib.error.HTTPError):
+            request("/api/dashboard", headers=headers)
 
     def _req(self, path, data=None, key="test-secret-key"):
         headers = {}
@@ -460,6 +486,16 @@ class TestHttpServer(unittest.TestCase):
         finally:
             self.ctx.sync_bus.unsubscribe(subscriber)
 
+    def test_offline_retry_after_delete(self):
+        item = {"request_id": "a" * 32, "kind": "shop", "text": "Brot"}
+        for _ in range(2):
+            self._req("/api/items", item)
+        rows = [r for r in self.ctx.storage.list_items() if r["text"] == "Brot"]
+        self.assertEqual(len(rows), 1)
+        self._req("/api/items", {"action": "delete", "id": rows[0]["id"]})
+        self._req("/api/items", item)
+        self.assertNotIn("Brot", [r["text"] for r in self.ctx.storage.list_items()])
+
     def test_auth_and_dashboard_endpoints(self):
         # Missing key -> 403
         with self.assertRaises(urllib.error.HTTPError) as cm:
@@ -492,7 +528,7 @@ class TestHttpServer(unittest.TestCase):
         code, qr = self._req("/api/pairing/qr")
         self.assertEqual(code, 200)
         self.assertIn("<svg", qr["svg"])
-        self.assertIn("#test-secret-key", qr["url"])
+        self.assertNotIn("test-secret-key", json.dumps(qr))
 
         # PWA manifest & Service Worker served from root
         opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))

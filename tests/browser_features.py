@@ -57,7 +57,7 @@ def run():
                 data = fixture if '/api/dashboard' in url else {'residents': []} if '/api/residents' in url else {'files': []}
                 route.fulfill(status=200, content_type='application/json', body=json.dumps(data))
             page.route('**/api/**', api)
-            page.goto(f'http://127.0.0.1:{server.server_port}/#test-key')
+            page.goto(f'http://127.0.0.1:{server.server_port}/')
             expect(page.locator('#connText')).to_have_text('Mit Zuhause verbunden')
             page.locator('#resilienceDetails > summary').click()
             expect(page.locator('.resilience-node')).to_have_count(8)
@@ -183,7 +183,7 @@ def run():
             offline_page = offline_context.new_page()
             offline_page.route('**/api/**', api)
             offline_page.on('pageerror', lambda error: errors.append(str(error)))
-            offline_page.goto(f'http://127.0.0.1:{server.server_port}/#test-key')
+            offline_page.goto(f'http://127.0.0.1:{server.server_port}/')
             offline_page.wait_for_function("navigator.serviceWorker.controller !== null")
             offline_page.wait_for_function("async () => !!(await caches.match('/static/js/resilience-ui.js')) && !!(await caches.match('/static/js/allah-names.js'))")
             offline_page.locator('#resilienceDetails > summary').click()
@@ -202,6 +202,16 @@ def run():
             expect(offline_page.locator('#finishNext')).to_contain_text('Gemüse')
             offline_page.locator('#finishUndo').click()
             expect(offline_page.locator('#finishNext')).to_contain_text('Kartoffeln')
+            offline_page.locator('[data-tab="family"]').click()
+            offline_page.locator('form[data-kind="shop"] input').fill("Testbrot")
+            offline_page.locator('form[data-kind="shop"] button').click()
+            expect(offline_page.locator("#shopList")).to_contain_text("Wartet auf Verbindung")
+            offline_page.reload()
+            offline_page.route('**/api/**', api)
+            with offline_page.expect_request("**/api/items") as sent:
+                offline_context.set_offline(False)
+            assert sent.value.post_data_json["text"] == "Testbrot"
+            offline_page.wait_for_function("!Object.keys(localStorage).some(k => k.startsWith('zuhause_pending_item_'))")
             offline_page.locator('#btnRestTop').click()
             expect(offline_page.locator('#restName-arabic')).not_to_be_empty()
             assert not errors, errors

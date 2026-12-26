@@ -10,7 +10,7 @@ Bedienung: [Schnellstart](../benutzer/schnellstart.md).
    New-NetFirewallRule -DisplayName "Zuhause Dashboard" -Direction Inbound -Protocol TCP -LocalPort 8765 -Action Allow -Profile Private
    ```
 2. **Starten:** `Starten.cmd` oder `python server.py`.
-3. **Koppeln:** Unter **⊞ QR-Code** den lokal erzeugten Code mit Tablet/Smartphone im selben WLAN scannen (`http://<LAN-IP>:8765/#<KEY>`). Änderungen synchronisieren sofort per SSE (`GET /api/events`).
+3. **Koppeln:** Unter **⊞ QR-Code** den lokal erzeugten Code mit Tablet/Smartphone im selben WLAN scannen (`http://<LAN-IP>:8765/`) und den Schlüssel separat eingeben. HTTP überträgt Schlüssel und Cookie unverschlüsselt. Nutze im WLAN HTTPS. Sind alte Links im Umlauf, ersetze den Schlüssel bei gestopptem Server und kopple alle Geräte erneut. Änderungen synchronisieren sofort per SSE (`GET /api/events`).
 4. **Heimnetz-Schutz (`network.lan_only = true`, Standard):** Blockiert Zugriffe außerhalb privater LAN-/Loopback-Netze (`192.168.0.0/16`, `10.0.0.0/8`, `172.16.0.0/12`, `127.0.0.1`).
 
 ## Direktstart oder Docker {#direktstart-oder-docker}

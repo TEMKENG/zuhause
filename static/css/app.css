@@ -685,6 +685,7 @@ main {
 
 /* Toast Notification */
 #toastHost {
+  pointer-events: none;
   position: fixed;
   right: 24px;
   bottom: 24px;
@@ -1258,3 +1259,7 @@ body[data-theme="light"] { --waste-paper: #2164a5; --waste-yellow: #996900; --wa
   #wasteCard .waste-rule { padding-block: 8px; }
   #wasteLinks a { display: block; width: 100%; }
 }
+
+#pairForm { display: grid; gap: 12px; }
+#pairForm :focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+#pairForm [role=alert]:empty { display: none; }

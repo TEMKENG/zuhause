@@ -13,11 +13,13 @@ for (const file of files) {
 }
 
 // 2. Test api.js helpers (formatDuration, iconFor, offline snapshot cache)
-const store = {};
+const store = {familyKey: "legacy"};
 const sandbox = {
   window: {},
-  location: { hash: "#abc123" },
+  location: { hash: "#abc123", pathname: "/" },
+  history: { replaceState: (_, __, url) => { store.url = url; } },
   localStorage: {
+    removeItem: k => { delete store[k]; },
     getItem: (k) => (k in store ? store[k] : null),
     setItem: (k, v) => { store[k] = String(v); }
   },
@@ -31,6 +33,9 @@ vm.createContext(sandbox);
 vm.runInContext(fs.readFileSync(path.join(jsDir, "api.js"), "utf8"), sandbox);
 
 const API = sandbox.ZuhauseAPI;
+assert.equal(store.url, "/");
+assert.equal(store.familyKey, undefined);
+assert.equal(API.key, undefined);
 if (API.formatDuration(3661) !== "01:01:01") throw new Error("formatDuration failed");
 if (API.formatDuration(0) !== "00:00:00") throw new Error("formatDuration(0) failed");
 if (API.iconFor("rain") !== "🌧") throw new Error("iconFor failed");

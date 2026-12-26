@@ -177,6 +177,7 @@ class Storage:
 
     def _init_schema(self) -> None:
         with self.connect() as db:
+            db.execute("CREATE TABLE IF NOT EXISTS item_requests(request_id TEXT PRIMARY KEY, item_id INTEGER NOT NULL)")
             db.execute("CREATE TABLE IF NOT EXISTS waste_calendar(id INTEGER PRIMARY KEY, payload TEXT NOT NULL)")
             db.execute(
                 """
@@ -304,7 +305,8 @@ class Storage:
             rows = db.execute("SELECT * FROM items ORDER BY done, detail, id DESC").fetchall()
             return [dict(r) for r in rows]
 
-    def add_item(self, kind: str, text: str, detail: str = "", location: str = "") -> int:
+    def add_item(self, kind: str, text: str, detail: str = "", location: str = "",
+                 request_id: str = "") -> int:
         if kind not in ("shop", "task", "event", "note"):
             raise ValueError("Ungültige Kategorie")
         clean_text = str(text).strip()[:500]
@@ -316,10 +318,19 @@ class Storage:
             clean_detail = normalize_event_start(clean_detail)
             clean_location = str(location or "").strip()[:120]
         with self.connect() as db:
+            if request_id:
+                if len(request_id) != 32 or any(c not in "0123456789abcdef" for c in request_id):
+                    raise ValueError("Ungültige Anfrage-ID")
+                db.execute("BEGIN IMMEDIATE")
+                previous = db.execute("SELECT item_id FROM item_requests WHERE request_id=?", (request_id,)).fetchone()
+                if previous:
+                    return previous[0]
             cur = db.execute(
                 "INSERT INTO items(kind, text, detail, location) VALUES(?, ?, ?, ?)",
                 (kind, clean_text, clean_detail, clean_location),
             )
+            if request_id:
+                db.execute("INSERT INTO item_requests VALUES (?, ?)", (request_id, cur.lastrowid))
             return int(cur.lastrowid)
 
     def toggle_item(self, item_id: int) -> None:

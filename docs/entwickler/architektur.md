@@ -66,6 +66,7 @@ Additive Migrationen beim Start in `backend/storage.py`:
 
 | Tabelle | Schlüssel & Kernfelder | Besonderheiten |
 |---|---|---|
+| `item_requests` | `request_id PK`, `item_id` | Verhindert doppelte Einträge bei wiederholter Übertragung, auch nach Löschung |
 | `waste_calendar` | `id PK`, `payload` (JSON) | Eine gemeinsame Revision, keine Rohdatei oder Straßenliste |
 | `items` | `id PK`, `kind` (`shop`\|`task`\|`event`\|`note`), `text`, `detail`, `location`, `done` | Bei `event`: `detail` = Datum/Ortszeit, `done = 1` bedeutet abgesagt |
 | `settings` | `key PK` (`location`\|`prayer`\|`spacedesk`\|`network`\|`appearance`\|`rest_screen`), `value` (JSON), `updated_at` | Deep-Merge bei Updates |

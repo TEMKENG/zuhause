@@ -76,6 +76,11 @@
     $("wasteAddress").hidden = !city;
     var zip = /^[0-9]{5}$/.test(query);
     $("wasteLookup").textContent = city ? "Straßen laden" : zip ? "PLZ online suchen" : "Anbieter suchen";
+    if (setup.calendar(query)) {
+      show("wasteProvider", setup.calendar(query)[0] + " · Kalender für deine Adresse abrufen.");
+      $("wasteLookup").textContent = "Zur Anleitung";
+      return;
+    }
     if (setup.isHamburg(query)) {
       show("wasteProvider", "Hamburg · Die Stadtreinigung bietet eine Adressabfrage mit Berechtigungsbestätigung.");
       $("wasteLookup").textContent = "Zur Anleitung";
@@ -93,18 +98,18 @@
     detect();
     if (city) return loadStreets();
     var name = $("wasteTown").value.trim();
-    if (setup.isHamburg(name)) return $("wasteLinks").querySelector("a").focus();
+    if (setup.isHamburg(name) || setup.calendar(name)) return $("wasteLinks").querySelector("a").focus();
     if (!name || (/^\d+$/.test(name) && name.length !== 5)) return status("Bitte Ortsname oder fünfstellige PLZ eingeben.");
     request({ action: "directory", name: name }, function (result) {
-      if (setup.isHamburg(result.town)) {
-        $("wasteTown").value = "Hamburg";
+      if (result.town && (setup.isHamburg(result.town) || setup.calendar(result.town))) {
+        $("wasteTown").value = result.town;
         detect();
         return;
       }
       setup.guide(result.town || name, result.website);
       show("wasteProvider", result.matches.length ? "Abfuhrkalender bei MyMüll gefunden. " :
         result.website ? "Website gefunden. Suche dort nach Abfallkalender oder Abfuhrterminen." :
-        "Kein eindeutiger Treffer. Prüfe den Ortsnamen oder nutze die Websuche.");
+        "Kein eindeutiger Treffer. Prüfe den Ortsnamen oder importiere eine Kalenderdatei.");
       result.matches.forEach(function (match) {
         $("wasteProvider").appendChild(el("a", { href: "https://www.mymuell.de/app/" + encodeURIComponent(match.slug),
           rel: "noopener noreferrer", target: "_blank", text: match.name + " öffnen" }));

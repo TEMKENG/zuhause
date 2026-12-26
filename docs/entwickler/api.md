@@ -4,8 +4,9 @@ Architektur und Datenmodell: [Architektur](architektur.md).
 
 ## Authentifizierung
 
-- **Auth:** Alle `/api/*`-Routen außer `GET /api/health` prüfen `access.key` zeitkonstant (`secrets.compare_digest`) via Header `X-Family-Key: <TOKEN>` oder Query `?key=<TOKEN>` (`403` bei Fehler).
-- **Bewohner-Sonderschutz (`/api/residents`):** Erfordert zwingend direktes privates LAN + echten `X-Family-Key`-Header (Query allein genügt nicht) + HTTPS oder Loopback.
+- **Auth** – Außer bei Health prüft der Server den Header `X-Family-Key` zeitkonstant oder eine signierte Sitzung. Query-Schlüssel sind ungültig. Browser senden zur Sitzung `X-Zuhause-Client: dashboard` mit, außer bei GET für Medien und SSE. Fehler liefern 403.
+- **Kopplung** – `POST /api/pairing` verlangt den Schlüssel im Header und setzt ein an Host und Protokoll gebundenes Cookie für 30 Tage (HttpOnly, SameSite=Strict, unter HTTPS zusätzlich Secure). Ein Schlüsselwechsel mit Serverneustart entwertet die Cookies.
+- **Bewohner-Sonderschutz (`/api/residents`):** Erfordert zwingend direktes privates LAN + Authentifizierung mit Header (Cookie allein genügt nicht) + HTTPS oder Loopback.
 - **LAN-Filter:** `settings.network.lan_only = true` (Standard) lässt nur private RFC1918-/Loopback-Clients zu.
 
 ## Endpunkte
@@ -18,7 +19,7 @@ Architektur und Datenmodell: [Architektur](architektur.md).
 | `GET` | `/api/dashboard` | Atomarer Cockpit-Snapshot (`settings`, `weather`, `prayer`, `prayer_tomorrow`, `briefing`, `climate`, `time_windows`, `routines`, `ambient`, `memories`, `items`, `sensors`, `spacedesk`, Sync-Meta). |
 | `GET` | `/api/weather` · `/api/prayer` · `/api/location/search?q=` | Wetter (24h + 5 Tage), Gebets-/Sonnenzeiten (`?method=&school=`), Open-Meteo-Ortsuche. |
 | `GET`/`POST` | `/api/settings` | Lesen / Deep-Merge (`location`, `prayer`, `spacedesk`, `appearance`, `network`, `rest_screen` mit Booleans `show_prayer`, `show_event`, `show_event_title`, `show_event_location`). |
-| `GET`/`POST` | `/api/items` | `shop`, `task`, `event`, `note`; `action: "toggle"|"delete"`. `event`: `detail` = `JJJJ-MM-TT` oder `JJJJ-MM-TTTHH:MM` (Haushalts-Zeitzone), optional `location` (≤ 120 Zeichen; ungültig → `400`), `done = 1` = abgesagt. |
+| `GET`/`POST` | `/api/items` | `shop`, `task`, `event`, `note`; `action: "toggle"|"delete"`. Beim Anlegen verhindert eine optionale `request_id` (32 kleine Hexzeichen) doppelte Übertragungen. `event`: `detail` = `JJJJ-MM-TT` oder `JJJJ-MM-TTTHH:MM` (Haushalts-Zeitzone), optional `location` (≤ 120 Zeichen; ungültig → `400`), `done = 1` = abgesagt. |
 | `GET`/`POST` | `/api/memories` · `/api/routines` | Wartungen (`save`\|`complete`\|`delete`) bzw. Routinen (`save`\|`toggle`\|`delete`). |
 | `GET`/`POST` | `/api/sensors` · `/api/sensors/reading` | Reale Innensensoren (`upsert` / `action: "delete"`). Gültig: `-30..60 °C`, `0..100 %` rF; Werte > 6 h gelten in `analyze_climate()` als veraltet. |
 | `GET`/`POST` | `/api/residents` | Freiwillige Bewohnerprofile (`id`, Vorname, drei 128-D-Vektoren; kein Kamerabild-Upload, nicht in `/api/backup`). |
@@ -34,7 +35,7 @@ Architektur und Datenmodell: [Architektur](architektur.md).
 | Aktion | Eingabe und Ergebnis |
 |---|---|
 | `directory` | `name` als Ort oder PLZ liefert `matches`, den aufgelösten Ort `town` und optional `website` aus Wikidata |
-| `feed` | Direkte öffentliche HTTPS- bzw. webcal-URL im JSON-Feld `url`, erfordert den echten Schlüssel-Header. Liefert den Kalendertext `ics` ohne Speicherung |
+| `feed` | Direkte öffentliche HTTPS- bzw. webcal-URL im JSON-Feld `url`, erfordert Authentifizierung mit Header. Liefert den Kalendertext `ics` ohne Speicherung |
 | `syncFeed` | `feedId`, `revision` und gefilterte `events` aktualisieren das zugehörige Abo und erhalten passende Häkchen |
 | `unsubscribe` | Beendet die Zuordnung zum Abo und behält die Termine |
 | `streets` | `city` als Zeichenkette liefert `streets` mit Straße und Paaren aus Hausnummer und Gebietskennung |

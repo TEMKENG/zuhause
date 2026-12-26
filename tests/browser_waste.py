@@ -42,7 +42,9 @@ def run(inkb):
             page.route("**/api/residents**", lambda route: route.fulfill(json={"profiles": []}))
             page.clock.install(time=dt.datetime.combine(day, dt.time(16, 59, tzinfo=dt.timezone.utc)))
             page.clock.pause_at(dt.datetime.combine(day, dt.time(16, 59, 10, tzinfo=dt.timezone.utc)))
-            page.goto(f"http://127.0.0.1:{server.server_port}/#test-waste")
+            page.goto(f"http://127.0.0.1:{server.server_port}/")
+            page.locator("#pairKey").fill("test-waste")
+            page.locator("#pairForm button").click()
             expect(page.locator("#connText")).to_have_text("Mit Zuhause verbunden")
             page.locator('[data-tab="family"]').click()
             return page
