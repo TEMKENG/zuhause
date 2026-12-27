@@ -12,4 +12,6 @@ site/
 .mkdocs-check/
 
 src-tauri/target/
+src-tauri/runtime/
+src-tauri/icons/nsis-*.bmp
 src-tauri/gen/

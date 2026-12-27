@@ -12,6 +12,14 @@ Mit **Zuhause.** kannst du ein ungenutztes Tablet als gemeinsame Anlaufstelle f�
 - **Auf Tablet & Smartphone:** **Keine zusätzliche App** (kein Tailscale, kein VPN) nötig – einfach den vorhandenen Browser (Chrome / Safari) im **selben WLAN** nutzen!
 - **Optional (nur für Zweitbildschirm):** *spacedesk Driver Console* auf dem PC und *spacedesk Viewer* auf dem Tablet.
 
+## Windows-App ohne Heimserver
+
+Öffne das Setup und wähle **Deutsch**, **English** oder **Français**. Die Auswahl gilt für das Installationsprogramm. Bei vorhandenem WebView2 startet die installierte App auch beim ersten Öffnen ohne Internet, Python-Installation, DNS-Adresse oder Zugangsschlüssel. Fehlt WebView2, erfordert dessen Einrichtung gegebenenfalls Internet.
+
+Einkäufe, Aufgaben, Notizen und Termine bleiben auf diesem PC. Wetter und Gebetszeiten aktualisieren sich bei Verbindung im Hintergrund. Ohne Netz erscheinen die letzten verfügbaren Werte. Beim ersten Offline-Start fehlen sie noch. Auch die Ortssuche und das Laden externer Kalender benötigen Internet.
+
+Die Windows-App führt einen eigenen Haushalt. Sie übernimmt keine Daten vom bisherigen Heimserver und synchronisiert sich nicht mit anderen Geräten. Für einen gemeinsamen Haushalt verwende den Browser und den Heimserver wie unten beschrieben.
+
 ## Starten & verbinden
 1. **Server auf dem Windows-PC starten:**
    - Doppelklicke auf `Starten.cmd` im Projektordner (oder führe `python server.py` aus).

@@ -99,6 +99,11 @@ def location_today(timezone_name: Any, now: Optional[datetime.datetime] = None) 
         return datetime.date.today()
 
 
+def session_signature(token, scope, host, payload):
+    msg = f"zuhause:v1:{scope}:{host}:{payload}"
+    return hmac.digest(token.encode(), msg.encode(), "sha256").hex()
+
+
 class AppContext:
     """Dependency container for the HTTP request handler."""
 
@@ -111,6 +116,7 @@ class AppContext:
         prayer_provider: Optional[PrayerProvider] = None,
         geocoding_provider: Optional[GeocodingProvider] = None,
         spacedesk_probe: Callable[[str, int, float], Dict[str, Any]] = tcp_probe,
+        background_updates: bool = False,
     ):
         self.root = pathlib.Path(root)
         data_dir_env = os.environ.get("ZUHAUSE_DATA_DIR", "").strip()
@@ -130,13 +136,17 @@ class AppContext:
             self.token = token_file.read_text(encoding="utf-8").strip()
 
         self.storage = Storage(self.db_path)
-        fetcher = CachedFetcher(self.storage)
+        self.sync_bus = SyncBus()
+        fetcher = CachedFetcher(self.storage, on_refresh=(
+            (lambda: self.sync_bus.publish("providers")) if background_updates else None
+        ))
         self.weather_provider = weather_provider or OpenMeteoWeatherProvider(fetcher)
         self.prayer_provider = prayer_provider or AlAdhanPrayerProvider(fetcher)
-        self.geocoding_provider = geocoding_provider or OpenMeteoGeocodingProvider(fetcher)
+        self.geocoding_provider = geocoding_provider or OpenMeteoGeocodingProvider(
+            CachedFetcher(self.storage) if background_updates else fetcher
+        )
         self.spacedesk_probe = spacedesk_probe
         self.instance_id = secrets.token_hex(6)
-        self.sync_bus = SyncBus()
 
     def get_weather_safe(self, settings: Dict[str, Any]) -> Dict[str, Any]:
         loc = settings["location"]
@@ -287,8 +297,7 @@ def make_handler(ctx: AppContext):
 
         def session_signature(self, payload):
             scope = "https" if isinstance(self.connection, ssl.SSLSocket) else "http"
-            msg = f"zuhause:v1:{scope}:{self.headers.get('Host')}:{payload}"
-            return hmac.digest(ctx.token.encode(), msg.encode(), "sha256").hex()
+            return session_signature(ctx.token, scope, self.headers.get("Host"), payload)
 
         def pair(self):
             if not self.valid_key():

@@ -22,7 +22,7 @@ Privates Heimnetz-Dashboard fürs Tablet. Backend: Python-3-Standardbibliothek +
 | spacedesk | `backend/spacedesk.py`, `static/js/spacedesk.js` | nur TCP-28252-Probe + Start-URI |
 | Doku | betroffene Seite laut `docs/CONTEXT.md`; Navigation `mkdocs.yml` | keine echten Haushaltsdaten in Screenshots |
 | Tagesabschluss/Version | Skill `skills/zuhause-tagesabschluss/SKILL.md` | Version nur in `VERSION`; eine Version pro Übernahmetag |
-| Windows, Android | `src-tauri/`, `scripts/app_build.py`, `tests/desktop_start.py` | Heimserver separat, Version aus `VERSION` |
+| Windows, Android | `src-tauri/`, `scripts/{app_build,windows_runtime,desktop}.py`, `scripts/installer_logo.ps1`, `tests/desktop_start.py` | Windows startet eigenen Loopback-Dienst, Android nutzt den Heimserver. Version aus `VERSION` |
 | Deployment, CI | `Dockerfile`, `.github/workflows/{ci-deploy,docs}.yml` | Pages-Quelle „GitHub Actions“ ist Repo-Einstellung |
 
 ## Datei-Landkarte

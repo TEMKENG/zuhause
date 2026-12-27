@@ -24,7 +24,8 @@ Alle wesentlichen Änderungen an `Zuhause.` stehen in dieser Datei. Die Gliederu
 ### Added
 
 - Neue Einkäufe, Aufgaben, Notizen und Termine werden nach einem Verbindungsausfall automatisch übertragen.
-- Der Tauri-Client öffnet das Dashboard unter Windows in einem eigenen Fenster.
+- Die Windows-App startet mit eigener lokaler Datenbank auch ohne Internet oder Heimserver und aktualisiert Wetter und Gebetszeiten im Hintergrund.
+- Der Windows-Installer zeigt das App-Logo und bietet Deutsch, Englisch und Französisch zur Auswahl.
 - Der **Einrichtungsassistent** findet kommunale Webseiten und hilft auf Android und am Computer beim Übernehmen von Kalenderlinks, PDF-Listen und wiederkehrenden Abholungen.
 - Der **Abfallkalender** erkennt regionale Anbieter, übernimmt kommunale ICS-Termine und erinnert am Vorabend, bis jemand im Haushalt das Rausstellen bestätigt.
 - **Gemeinsam fertig** plant Handgriffe und Wartezeiten vom Wunschzeitpunkt zurück und passt offene Schritte bei Verzögerungen auch offline an.
