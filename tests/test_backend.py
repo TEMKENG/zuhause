@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import datetime
 import json
+import os
 import pathlib
 import sys
 import tempfile
 import threading
 import unittest
+from unittest.mock import patch
 import urllib.error
 import urllib.request
 
@@ -30,9 +32,12 @@ from backend.providers import (
     OpenMeteoWeatherProvider,
     round_coord,
 )
+from backend.lifecycle import ensure_single_instance, find_listening_pids_from_netstat
+from backend.qrcode_svg import generate_qr_matrix, render_qr_svg
 from backend.spacedesk import SPACEDESK_ANDROID_PACKAGE, get_spacedesk_status
 from backend.storage import Storage
-from server import AppContext, create_server
+from backend.sync import SyncBus
+from server import AppContext, create_server, is_local_lan_client, load_tls_config
 
 
 SAMPLE_WEATHER = {
@@ -243,6 +248,121 @@ class TestZuhauseIntelligence(unittest.TestCase):
         self.assertEqual(down_status["state"], "unreachable")
         self.assertFalse(down_status["reachable"])
 
+    def test_lifecycle_netstat_parsing_and_takeover(self):
+        sample = """
+        Aktive Verbindungen
+          Proto  Lokale Adresse         Remoteadresse          Status           PID
+          TCP    0.0.0.0:8765           0.0.0.0:0              ABHÖREN          4242
+          TCP    127.0.0.1:8765         0.0.0.0:0              LISTENING        9999
+          TCP    0.0.0.0:87650          0.0.0.0:0              LISTENING        7777
+          TCP    192.168.0.15:8765      192.168.0.22:53210     HERGESTELLT      4242
+        """
+        pids = find_listening_pids_from_netstat(sample, 8765, exclude_pid=9999)
+        self.assertEqual(pids, [4242])
+
+        terminated = []
+        state = {"active": [4242]}
+
+        def fake_find(port, exclude_pid=None):
+            return list(state["active"])
+
+        def fake_kill(pid):
+            terminated.append(pid)
+            state["active"] = [p for p in state["active"] if p != pid]
+            return True
+
+        with tempfile.TemporaryDirectory() as tmp:
+            pid_file = pathlib.Path(tmp) / ".server.pid"
+            stopped = ensure_single_instance(
+                port=8765,
+                pid_file=pid_file,
+                find_pids_fn=fake_find,
+                terminate_fn=fake_kill,
+                log_fn=lambda msg: None,
+            )
+            self.assertEqual(stopped, [4242])
+            self.assertEqual(terminated, [4242])
+            self.assertTrue(pid_file.exists())
+
+    def test_sync_bus_realtime_pubsub_and_presence(self):
+        bus = SyncBus()
+        self.assertEqual(bus.client_count(), 0)
+        sub_tablet, q_tablet = bus.subscribe("Tablet")
+        sub_phone, q_phone = bus.subscribe("Smartphone")
+        self.assertEqual(bus.client_count(), 2)
+
+        # Drain presence notification on tablet when phone joined
+        presence = q_tablet.get_nowait()
+        self.assertEqual(presence["event"], "presence")
+        self.assertEqual(presence["data"]["clients"], 2)
+
+        # Phone mutates an item -> both subscribers receive immediate sync event
+        published = bus.publish("items", origin="dev_phone")
+        self.assertEqual(published["scope"], "items")
+        ev_tablet = q_tablet.get_nowait()
+        self.assertEqual(ev_tablet["event"], "sync")
+        self.assertEqual(ev_tablet["data"]["origin"], "dev_phone")
+        self.assertEqual(ev_tablet["data"]["version"], published["version"])
+
+        bus.unsubscribe(sub_phone)
+        self.assertEqual(bus.client_count(), 1)
+        bus.unsubscribe(sub_tablet)
+        self.assertEqual(bus.client_count(), 0)
+
+    def test_lan_only_guard(self):
+        self.assertTrue(is_local_lan_client("127.0.0.1"))
+        self.assertTrue(is_local_lan_client("192.168.0.15"))
+        self.assertTrue(is_local_lan_client("10.0.0.42"))
+        self.assertTrue(is_local_lan_client("172.16.5.9"))
+        # Public IPs, Tailscale CGNAT (100.64.0.0/10), and proxied requests must be blocked in LAN-only mode
+        self.assertFalse(is_local_lan_client("8.8.8.8"))
+        self.assertFalse(is_local_lan_client("100.118.76.36"))
+        self.assertFalse(is_local_lan_client("192.168.0.15", forwarded_for="203.0.113.5"))
+
+    def test_qr_code_svg_generation(self):
+        url = "http://192.168.1.10:8765/"
+        matrix = generate_qr_matrix(url)
+        size = len(matrix)
+        self.assertEqual(size, len(matrix[0]))
+        self.assertEqual(size, 25)
+        # Verify ISO/IEC 18004 format info bits match at both top-left & bottom-left/top-right (L, Mask 0 = 0x77C4)
+        tl = [(8, 0), (8, 1), (8, 2), (8, 3), (8, 4), (8, 5), (8, 7), (8, 8), (7, 8), (5, 8), (4, 8), (3, 8), (2, 8), (1, 8), (0, 8)]
+        br = [(size - 1, 8), (size - 2, 8), (size - 3, 8), (size - 4, 8), (size - 5, 8), (size - 6, 8), (size - 7, 8),
+              (8, size - 8), (8, size - 7), (8, size - 6), (8, size - 5), (8, size - 4), (8, size - 3), (8, size - 2), (8, size - 1)]
+        f_tl = sum((1 << (14 - i)) for i, (r, c) in enumerate(tl) if matrix[r][c])
+        f_br = sum((1 << (14 - i)) for i, (r, c) in enumerate(br) if matrix[r][c])
+        self.assertEqual(f_tl, 0x77C4)
+        self.assertEqual(f_br, 0x77C4)
+        svg = render_qr_svg(url)
+        self.assertIn("<svg", svg)
+        self.assertIn("</svg>", svg)
+        self.assertIn("<rect", svg)
+
+
+class TestTLSConfiguration(unittest.TestCase):
+    def test_persistent_config_survives_fresh_environment(self):
+        with tempfile.TemporaryDirectory() as directory, patch.dict(os.environ, {}, clear=True):
+            root = pathlib.Path(directory)
+            config = root / "https-config.json"
+            self.assertEqual(load_tls_config(config), (None, None))
+            config.write_text(
+                json.dumps({"cert": "host.crt", "key": "host.key", "hostname": "home.example.org"}),
+                encoding="utf-8-sig",
+            )
+            with patch("server.ssl.SSLContext") as tls:
+                context, hostname = load_tls_config(config)
+                self.assertIs(context, tls.return_value)
+                self.assertEqual(hostname, "home.example.org")
+                context.load_cert_chain.assert_called_once_with(
+                    certfile=str(root / "host.crt"), keyfile=str(root / "host.key")
+                )
+            with patch.dict(os.environ, {"ZUHAUSE_TLS_CERT": "incomplete.crt"}):
+                with self.assertRaises(ValueError):
+                    load_tls_config(config)
+            config.write_text('{"hostname": "home.example.org"}', encoding="utf-8")
+            with self.assertRaises(ValueError):
+                load_tls_config(config)
+
 
 class TestHttpServer(unittest.TestCase):
     def setUp(self):
@@ -266,6 +386,32 @@ class TestHttpServer(unittest.TestCase):
         self.server.server_close()
         self.tmp.cleanup()
 
+    def test_pairing_cookie(self):
+        base = f"http://127.0.0.1:{self.port}"
+        client = urllib.request.build_opener(urllib.request.ProxyHandler({}), urllib.request.HTTPCookieProcessor())
+        def request(path, **kwargs):
+            return client.open(urllib.request.Request(base + path, **kwargs), timeout=5)
+        for key in ["wrong", "test-secret-key"]:
+            if key == "wrong":
+                with self.assertRaises(urllib.error.HTTPError):
+                    request("/api/pairing", data=b"", headers={"X-Family-Key": key})
+                continue
+            with request("/api/pairing", data=b"", headers={"X-Family-Key": key}) as response:
+                cookie = response.headers["Set-Cookie"]
+                self.assertIn("HttpOnly", cookie)
+                self.assertIn("SameSite=Strict", cookie)
+                self.assertNotIn(key, cookie)
+        with self.assertRaises(urllib.error.HTTPError):
+            request("/api/dashboard")
+        with self.assertRaises(urllib.error.HTTPError):
+            self._req("/api/dashboard?key=test-secret-key", key=None)
+        headers = {"X-Zuhause-Client": "dashboard"}
+        with request("/api/dashboard", headers=headers) as response:
+            self.assertEqual(response.status, 200)
+        self.ctx.token = "rotated"
+        with self.assertRaises(urllib.error.HTTPError):
+            request("/api/dashboard", headers=headers)
+
     def _req(self, path, data=None, key="test-secret-key"):
         headers = {}
         if key is not None:
@@ -279,6 +425,77 @@ class TestHttpServer(unittest.TestCase):
         with opener.open(req, timeout=5) as resp:
             return resp.status, json.loads(resp.read().decode("utf-8"))
 
+    def test_waste_calendar_shared_revision_and_backup(self):
+        pair = ["2099-01-01", "Papier"]
+        create = dict(action="replace", revision=0, events=[pair, pair])
+        with self.assertRaises(urllib.error.HTTPError) as denied:
+            self._req("/api/waste", create, key=None)
+        self.assertEqual(denied.exception.code, 403)
+        denied.exception.close()
+        subscriber, events = self.ctx.sync_bus.subscribe("tablet")
+        try:
+            data = self._req("/api/waste", create)[1]["waste"]
+            self.assertEqual(data["events"], [pair])
+            self.assertEqual(events.get(timeout=2)["data"]["scope"], "waste")
+            self.assertFalse(self.ctx.storage.save_waste(data))
+            self._req("/api/waste", dict(action="mark", event=pair, done=True, revision=1))
+            with self.assertRaises(urllib.error.HTTPError) as stale:
+                self._req("/api/waste", create)
+            self.assertEqual(stale.exception.code, 409)
+            stale.exception.close()
+            self.assertEqual(self._req("/api/dashboard")[1]["waste"]["done"], [pair])
+            self.assertEqual(self._req("/api/backup")[1]["waste"]["events"], [pair])
+            self._req("/api/waste", dict(action="clear", revision=2))
+            self.assertEqual(self.ctx.storage.get_waste()["events"], [])
+        finally:
+            self.ctx.sync_bus.unsubscribe(subscriber)
+
+    def test_resident_roster_and_templates_use_shared_storage(self):
+        action = {"action": "add", "name": "Thibou", "samples": [[0.1] * 128 for _ in range(3)]}
+        with self.assertRaises(urllib.error.HTTPError) as missing_consent:
+            self._req("/api/residents", action)
+        self.assertEqual(missing_consent.exception.code, 400)
+        missing_consent.exception.close()
+
+        subscriber, events = self.ctx.sync_bus.subscribe("tablet")
+        try:
+            code, response = self._req("/api/residents", {**action, "consent": True})
+            self.assertEqual(code, 201)
+            profile = response["profile"]
+            self.assertEqual(profile["name"], "Thibou")
+            self.assertEqual(events.get(timeout=2)["data"]["scope"], "residents")
+
+            self.assertEqual(self._req("/api/residents")[1], {"profiles": [profile]})
+            self.assertEqual(
+                self._req("/api/residents?templates=1")[1],
+                {"profiles": [{**profile, "samples": action["samples"]}]},
+            )
+            with self.assertRaises(urllib.error.HTTPError) as unauthenticated:
+                self._req("/api/residents?templates=1&key=test-secret-key", key=None)
+            self.assertEqual(unauthenticated.exception.code, 403)
+            unauthenticated.exception.close()
+            self.assertNotIn("residents", self._req("/api/backup")[1])
+            with self.assertRaises(urllib.error.HTTPError) as duplicate:
+                self._req("/api/residents", {**action, "consent": True})
+            self.assertEqual(duplicate.exception.code, 400)
+            duplicate.exception.close()
+
+            self._req("/api/residents", {"action": "delete", "id": profile["id"]})
+            self.assertEqual(events.get(timeout=2)["data"]["scope"], "residents")
+            self.assertEqual(self._req("/api/residents?templates=1")[1], {"profiles": []})
+        finally:
+            self.ctx.sync_bus.unsubscribe(subscriber)
+
+    def test_offline_retry_after_delete(self):
+        item = {"request_id": "a" * 32, "kind": "shop", "text": "Brot"}
+        for _ in range(2):
+            self._req("/api/items", item)
+        rows = [r for r in self.ctx.storage.list_items() if r["text"] == "Brot"]
+        self.assertEqual(len(rows), 1)
+        self._req("/api/items", {"action": "delete", "id": rows[0]["id"]})
+        self._req("/api/items", item)
+        self.assertNotIn("Brot", [r["text"] for r in self.ctx.storage.list_items()])
+
     def test_auth_and_dashboard_endpoints(self):
         # Missing key -> 403
         with self.assertRaises(urllib.error.HTTPError) as cm:
@@ -288,6 +505,7 @@ class TestHttpServer(unittest.TestCase):
         # Valid dashboard snapshot
         code, snap = self._req("/api/dashboard")
         self.assertEqual(code, 200)
+        self.assertIn("instance_id", snap)
         self.assertIn("briefing", snap)
         self.assertIn("climate", snap)
         self.assertIn("spacedesk", snap)
@@ -302,10 +520,42 @@ class TestHttpServer(unittest.TestCase):
         self.assertEqual(code, 200)
         self.assertEqual(sensor["sensor"]["room"], "Bad")
 
-        # Full backup export
+        # Full backup export & local QR pairing endpoint
         code, backup = self._req("/api/backup")
         self.assertEqual(code, 200)
         self.assertEqual(len(backup["sensors"]), 1)
+
+        code, qr = self._req("/api/pairing/qr")
+        self.assertEqual(code, 200)
+        self.assertIn("<svg", qr["svg"])
+        self.assertNotIn("test-secret-key", json.dumps(qr))
+
+        # PWA manifest & Service Worker served from root
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        with opener.open(f"http://127.0.0.1:{self.port}/manifest.webmanifest", timeout=5) as resp:
+            self.assertEqual(resp.status, 200)
+            manifest = json.loads(resp.read().decode("utf-8"))
+            self.assertEqual(manifest["display"], "standalone")
+        with opener.open(f"http://127.0.0.1:{self.port}/sw.js", timeout=5) as resp:
+            self.assertEqual(resp.status, 200)
+            self.assertIn(b"CACHE_NAME", resp.read())
+
+        model_path = "/static/vendor/face-api/tiny_face_detector_model-weights_manifest.json"
+        with opener.open(f"http://127.0.0.1:{self.port}{model_path}", timeout=5) as resp:
+            self.assertEqual(resp.headers.get_content_type(), "application/json")
+            self.assertEqual(json.load(resp)[0]["paths"], ["tiny_face_detector_model-shard1"])
+
+        # Cross-device POST immediately increments sync version & broadcasts to subscribers
+        sub_id, q = self.ctx.sync_bus.subscribe("Tablet")
+        try:
+            code, res = self._req("/api/items", {"kind": "shop", "text": "Milch vom Handy"})
+            self.assertEqual(code, 200)
+            self.assertTrue(res["ok"])
+            evt = q.get(timeout=2)
+            self.assertEqual(evt["event"], "sync")
+            self.assertEqual(evt["data"]["scope"], "items")
+        finally:
+            self.ctx.sync_bus.unsubscribe(sub_id)
 
 
 if __name__ == "__main__":

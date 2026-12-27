@@ -1,5 +1,7 @@
 # Projekt: Zuhause. – Intelligentes Home-Dashboard für Tablets
 
+> Ursprüngliche Produktvision. Maßgeblich für den aktuellen Stand ist der Code.
+
 ## 1. Produktvision
 
 Entwickle `Zuhause.` zu einem modernen, intelligenten Home-Dashboard, das auf einem Tablet dauerhaft verfügbar ist und als zentrale Informations- und Steuerungsoberfläche für mein Zuhause dient.

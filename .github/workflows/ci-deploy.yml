@@ -1,0 +1,32 @@
+name: CI & Container Build
+
+on:
+  push:
+    branches: [ main, develop, "feat/*" ]
+    paths-ignore: [ "docs/**", "**.md", "mkdocs.yml", "requirements-docs.txt", ".github/workflows/docs.yml" ]
+  pull_request:
+    branches: [ main, develop ]
+    paths-ignore: [ "docs/**", "**.md", "mkdocs.yml", "requirements-docs.txt", ".github/workflows/docs.yml" ]
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Syntax, Backend- und Frontend-Tests
+        run: python scripts/pruefen.py
+
+      - name: Build Docker Image (Verification)
+        run: docker build -t zuhause:ci .

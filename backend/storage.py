@@ -2,7 +2,7 @@
 
 Preserves the existing ``items`` table for full backward compatibility and adds
 tables for settings, Digital Home Memory, routines, optional real climate
-sensors, and persistent offline API cache.
+sensors, resident profiles, and persistent offline API cache.
 """
 
 from __future__ import annotations
@@ -13,6 +13,7 @@ import json
 import pathlib
 import sqlite3
 from typing import Any, Dict, Iterator, List, Optional
+from backend import waste
 
 
 DEFAULT_SETTINGS: Dict[str, Any] = {
@@ -38,6 +39,16 @@ DEFAULT_SETTINGS: Dict[str, Any] = {
         "mode": "android_app",
         "auto_reconnect": True,
         "paired_at": None,
+    },
+    "network": {
+        "lan_only": True,
+    },
+    # Privacy controls for the rest screen, which guests can see from afar.
+    "rest_screen": {
+        "show_prayer": True,
+        "show_event": True,
+        "show_event_title": True,
+        "show_event_location": True,
     },
     "appearance": {
         "theme": "dark",
@@ -68,7 +79,7 @@ DEFAULT_ROUTINES: List[Dict[str, Any]] = [
         "trigger_type": "time",
         "trigger_config": {"start": "06:00", "end": "10:30"},
         "action_type": "show_briefing",
-        "action_config": {"message": "Guten Morgen – dein Tagesbriefing ist bereit."},
+        "action_config": {"message": "Guten Morgen - dein Tagesbriefing ist bereit."},
         "enabled": 1,
     },
     {
@@ -95,7 +106,7 @@ DEFAULT_ROUTINES: List[Dict[str, Any]] = [
         "trigger_type": "weather_rain",
         "trigger_config": {"threshold_percent": 60, "horizon_hours": 3},
         "action_type": "notify",
-        "action_config": {"message": "Regen angekündigt – Fenster prüfen oder Schirm einplanen."},
+        "action_config": {"message": "Regen angekündigt - Fenster prüfen oder Schirm einplanen."},
         "enabled": 1,
     },
     {
@@ -116,6 +127,21 @@ def utc_now_iso() -> str:
 
 def local_today_iso() -> str:
     return datetime.date.today().isoformat()
+
+
+def normalize_event_start(value: str) -> str:
+    """Validate an event start: ``YYYY-MM-DD`` (all-day) or ``YYYY-MM-DDTHH:MM``.
+
+    The value is a wall-clock time in the household's configured time zone.
+    """
+    raw = str(value or "").strip()
+    try:
+        if len(raw) == 10:
+            return datetime.date.fromisoformat(raw).isoformat()
+        parsed = datetime.datetime.strptime(raw[:16], "%Y-%m-%dT%H:%M")
+        return parsed.strftime("%Y-%m-%dT%H:%M")
+    except ValueError:
+        raise ValueError("Termin benötigt ein Datum (JJJJ-MM-TT) und optional eine Uhrzeit") from None
 
 
 def deep_merge(base: Dict[str, Any], override: Dict[str, Any]) -> Dict[str, Any]:
@@ -151,6 +177,8 @@ class Storage:
 
     def _init_schema(self) -> None:
         with self.connect() as db:
+            db.execute("CREATE TABLE IF NOT EXISTS item_requests(request_id TEXT PRIMARY KEY, item_id INTEGER NOT NULL)")
+            db.execute("CREATE TABLE IF NOT EXISTS waste_calendar(id INTEGER PRIMARY KEY, payload TEXT NOT NULL)")
             db.execute(
                 """
                 CREATE TABLE IF NOT EXISTS items(
@@ -236,6 +264,19 @@ class Storage:
                 )
                 """
             )
+            db.execute(
+                """
+                CREATE TABLE IF NOT EXISTS residents(
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    name TEXT NOT NULL,
+                    samples TEXT NOT NULL
+                )
+                """
+            )
+            # Additive migration: events may carry an optional place.
+            item_columns = {row[1] for row in db.execute("PRAGMA table_info(items)").fetchall()}
+            if "location" not in item_columns:
+                db.execute("ALTER TABLE items ADD COLUMN location TEXT NOT NULL DEFAULT ''")
             # Seed default routines once if table is empty.
             count = db.execute("SELECT COUNT(*) FROM routines").fetchone()[0]
             if count == 0:
@@ -264,18 +305,32 @@ class Storage:
             rows = db.execute("SELECT * FROM items ORDER BY done, detail, id DESC").fetchall()
             return [dict(r) for r in rows]
 
-    def add_item(self, kind: str, text: str, detail: str = "") -> int:
+    def add_item(self, kind: str, text: str, detail: str = "", location: str = "",
+                 request_id: str = "") -> int:
         if kind not in ("shop", "task", "event", "note"):
             raise ValueError("Ungültige Kategorie")
         clean_text = str(text).strip()[:500]
         if not clean_text:
             raise ValueError("Text darf nicht leer sein")
         clean_detail = str(detail or "").strip()[:100]
+        clean_location = ""
+        if kind == "event":
+            clean_detail = normalize_event_start(clean_detail)
+            clean_location = str(location or "").strip()[:120]
         with self.connect() as db:
+            if request_id:
+                if len(request_id) != 32 or any(c not in "0123456789abcdef" for c in request_id):
+                    raise ValueError("Ungültige Anfrage-ID")
+                db.execute("BEGIN IMMEDIATE")
+                previous = db.execute("SELECT item_id FROM item_requests WHERE request_id=?", (request_id,)).fetchone()
+                if previous:
+                    return previous[0]
             cur = db.execute(
-                "INSERT INTO items(kind, text, detail) VALUES(?, ?, ?)",
-                (kind, clean_text, clean_detail),
+                "INSERT INTO items(kind, text, detail, location) VALUES(?, ?, ?, ?)",
+                (kind, clean_text, clean_detail, clean_location),
             )
+            if request_id:
+                db.execute("INSERT INTO item_requests VALUES (?, ?)", (request_id, cur.lastrowid))
             return int(cur.lastrowid)
 
     def toggle_item(self, item_id: int) -> None:
@@ -303,6 +358,11 @@ class Storage:
             raise ValueError("Einstellungen müssen ein Objekt sein")
         current = self.get_settings()
         merged = deep_merge(current, patch)
+        # Rest-screen privacy switches are strictly boolean and limited to known keys.
+        merged["rest_screen"] = {
+            key: bool(merged.get("rest_screen", {}).get(key, default))
+            for key, default in DEFAULT_SETTINGS["rest_screen"].items()
+        }
         now = utc_now_iso()
         with self.connect() as db:
             for key in DEFAULT_SETTINGS.keys():
@@ -549,10 +609,68 @@ class Storage:
         with self.connect() as db:
             db.execute("DELETE FROM sensors WHERE id = ?", (str(sensor_id),))
 
+    def list_residents(self, include_samples: bool = False) -> List[Dict[str, Any]]:
+        columns = "id, name, samples" if include_samples else "id, name"
+        with self.connect() as db:
+            profiles = [dict(row) for row in db.execute(f"SELECT {columns} FROM residents ORDER BY id")]
+        if include_samples:
+            for profile in profiles:
+                profile["samples"] = json.loads(profile["samples"])
+        return profiles
+
+    def add_resident(self, name: Any, samples: Any) -> Dict[str, Any]:
+        if not isinstance(name, str) or not 1 <= len(name.strip()) <= 40:
+            raise ValueError("Gib einen Namen mit 1 bis 40 Zeichen ein.")
+        if not isinstance(samples, list) or len(samples) != 3 or any(
+            not isinstance(sample, list) or len(sample) != 128 or any(
+                type(value) not in (int, float) or not -2 <= value <= 2 for value in sample
+            )
+            for sample in samples
+        ):
+            raise ValueError("Ungültige Gesichtsvorlage.")
+
+        def near(left, right):
+            return sum((a - b) ** 2 for a, b in zip(left, right)) <= 0.46 ** 2
+
+        if any(not near(left, right) for i, left in enumerate(samples) for right in samples[i + 1:]):
+            raise ValueError("Die Erfassungen stimmen nicht ausreichend überein.")
+
+        name = name.strip()
+        with self.connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            rows = db.execute("SELECT samples FROM residents").fetchall()
+            if len(rows) >= 100:
+                raise ValueError("Alle 100 Bewohnerprofile sind belegt.")
+            for row in rows:
+                if any(near(known, sample) for known in json.loads(row["samples"]) for sample in samples):
+                    raise ValueError("Für dieses Gesicht gibt es vermutlich bereits ein gemeinsames Profil.")
+            cursor = db.execute("INSERT INTO residents(name, samples) VALUES(?, ?)", (name, json.dumps(samples)))
+            return {"id": cursor.lastrowid, "name": name}
+
+    def delete_resident(self, resident_id: int) -> bool:
+        with self.connect() as db:
+            db.execute("PRAGMA secure_delete = ON")
+            return db.execute("DELETE FROM residents WHERE id = ?", (resident_id,)).rowcount > 0
+
     # --- Full Backup Export ---
+    def get_waste(self) -> Dict[str, Any]:
+        with self.connect() as db:
+            row = db.execute("SELECT payload FROM waste_calendar WHERE id=1").fetchone()
+            return json.loads(row[0]) if row else waste.empty()
+
+    def save_waste(self, calendar: Dict[str, Any]) -> bool:
+        with self.connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute("SELECT payload FROM waste_calendar WHERE id=1").fetchone()
+            if calendar["revision"] != (json.loads(row[0])["revision"] if row else 0) + 1:
+                return False
+            db.execute("INSERT OR REPLACE INTO waste_calendar VALUES(1, ?)", (json.dumps(calendar),))
+            return True
+
     def export_backup(self) -> Dict[str, Any]:
         return {
             "exported_at": utc_now_iso(),
+            "waste": self.get_waste(),
             "items": self.list_items(),
             "memories": self.list_memories(),
             "routines": self.list_routines(),

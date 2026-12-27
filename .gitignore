@@ -6,3 +6,12 @@ access.key
 media/*
 !media/.gitkeep
 *.log
+.server.pid
+https-config.json
+site/
+.mkdocs-check/
+
+src-tauri/target/
+src-tauri/runtime/
+src-tauri/icons/nsis-*.bmp
+src-tauri/gen/

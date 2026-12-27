@@ -4,6 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#080c18">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Zuhause.">
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" type="image/svg+xml" href="/static/icons/icon.svg">
+  <link rel="apple-touch-icon" href="/static/icons/icon.svg">
   <title>Zuhause. — Intelligentes Home-Cockpit</title>
   <link rel="stylesheet" href="/static/css/app.css">
 </head>
@@ -36,10 +42,14 @@
     <header class="topbar">
       <div class="status-cluster">
         <span class="pill" id="connPill"><span class="dot" id="connDot"></span><span id="connText">Verbinde …</span></span>
+        <span class="pill" id="syncPill" title="Echtzeit-Synchronisation zwischen PC, Tablet und Handy">⇄ <span id="syncText">Live-Sync</span></span>
         <span class="pill" id="ambientPill">✦ <span id="ambientModeLabel">Tages-Cockpit</span></span>
         <span class="pill" id="spacedeskTopPill"><span class="dot warn" id="sdDot"></span><span id="sdTopText">Zweitbildschirm</span></span>
       </div>
       <div class="topbar-actions">
+        <button class="btn-ghost btn-sm" id="residentCameraActive" type="button" hidden>Kamera an · Pausieren</button>
+        <button class="btn-intel btn-sm" id="btnInstallApp" style="display:none">⬇ App installieren</button>
+        <button class="btn-ghost btn-sm" id="btnShowQrTop" title="Handy oder Tablet per QR-Code verbinden">⊞ QR-Code</button>
         <button class="btn-primary btn-sm" id="btnSpacedeskTop">🖥 Zweitbildschirm</button>
         <button class="btn-ghost btn-sm" id="btnThemeToggle" title="Hell- und Dunkelmodus wechseln">☀ / ☾</button>
         <button class="btn-ghost btn-sm" id="btnFullscreen">⛶ Vollbild</button>
@@ -80,6 +90,7 @@
             </div>
             <p class="briefing-text" id="briefingSummary">Erstelle dein aktuelles Tagesbriefing …</p>
             <div class="chip-row" id="briefingHighlights"></div>
+            <button type="button" class="btn-ghost" data-jump="family" id="wasteBrief" hidden></button>
           </article>
 
           <!-- Spacedesk One-Click Cockpit Card -->
@@ -161,6 +172,69 @@
             <div class="item-list" id="cockpitMemoryList"></div>
           </article>
 
+          <!-- Innovation 2026-12: Time-Window Finder & Tageshalo -->
+          <article class="card span-12" data-widget="windows">
+            <div class="card-head">
+              <div>
+                <div class="card-kicker">Zeitfenster-Finder · Tageshalo</div>
+                <h2>Wann passt es heute?</h2>
+              </div>
+            </div>
+            <div class="window-layout">
+              <div class="halo-wrap" id="timeWindowHalo"></div>
+              <div>
+                <div class="window-list" id="timeWindowList"></div>
+                <p class="soft" id="timeWindowMeta"></p>
+                <div class="halo-legend soft" aria-hidden="true">
+                  <span><i class="lg lg-day"></i>Tageslicht</span>
+                  <span><i class="lg lg-rain"></i>Regen ≥ 50 %</span>
+                  <span><i class="lg lg-prayer"></i>Gebet</span>
+                  <span><i class="lg lg-event"></i>Termin</span>
+                  <span><i class="lg lg-window"></i>Bestes Fenster</span>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <!-- Independent innovation: device-local hypothetical dependency twin. -->
+          <article class="card span-12" id="resilienceCard" data-widget="resilience">
+            <div class="card-head"><div><div class="card-kicker">Lokales Zukunftslabor · ohne Cloud</div><h2>Resilienz-Zwilling</h2></div></div>
+            <p class="muted">Was wäre, wenn etwas ausfällt? Erkunde die Abhängigkeiten deines Zuhauses und halte eigene Vorsorge fest.</p>
+            <p class="soft">Ausfallprobe, keine Live-Erkennung oder Sicherheitsberatung. Die Beispiele sind Annahmen – passe sie an dein Zuhause an. Alle Voraussetzungen gelten gemeinsam (UND). Nur auf diesem Gerät gespeichert, kein Haushalts-Sync.</p>
+            <details id="resilienceDetails">
+              <summary>Ausfallprobe öffnen und Modell pflegen</summary>
+              <p id="resilienceSummary" role="status"></p>
+              <p id="resilienceMessage" role="status" class="resilience-message"></p>
+              <div class="chip-row resilience-actions">
+                <button type="button" class="btn-primary btn-sm" id="resilienceAdd">+ Eintrag</button>
+                <button type="button" class="btn-ghost btn-sm" id="resilienceReset">Alle Ausfälle zurücksetzen</button>
+                <button type="button" class="btn-ghost btn-sm" id="resilienceExport">JSON-Sicherung vorbereiten</button>
+                <button type="button" class="btn-ghost btn-sm" id="resilienceRestoreDefaults">Beispiele wiederherstellen</button>
+              </div>
+              <div class="resilience-grid" id="resilienceList"></div>
+              <section id="resilienceRecovery" aria-label="Vergleich einzelner Behebungen"></section>
+              <section id="resilienceEditor" hidden>
+                <h3 id="resilienceEditTitle">Eintrag bearbeiten</h3>
+                <form id="resilienceForm" class="resilience-form">
+                  <label>Name <input id="resilienceLabel" required maxlength="80" autocomplete="off"></label>
+                  <fieldset><legend>Benötigt alle ausgewählten Voraussetzungen</legend><div id="resilienceDependencies" class="resilience-dependencies"></div></fieldset>
+                  <label>Eigene Vorsorge / Ansprechpartner / Notiz <textarea id="resiliencePlan" rows="3" maxlength="1200"></textarea></label>
+                  <p id="resilienceEditError" role="alert"></p>
+                  <div class="chip-row">
+                    <button class="btn-primary" type="submit">Speichern</button>
+                    <button class="btn-ghost" type="button" id="resilienceCancel">Abbrechen</button>
+                    <button class="btn-ghost" type="button" id="resilienceDelete">Eintrag löschen</button>
+                  </div>
+                </form>
+              </section>
+              <details id="resilienceTransfer"><summary>JSON-Sicherung kopieren oder importieren</summary>
+                <label for="resilienceJson">Lokale Sicherung (enthält alle eigenen Notizen)</label>
+                <textarea id="resilienceJson" rows="6" maxlength="150000" spellcheck="false"></textarea>
+                <button type="button" class="btn-ghost btn-sm" id="resilienceImport">Geprüfte Sicherung importieren …</button>
+              </details>
+            </details>
+          </article>
+
           <!-- Upcoming Events -->
           <article class="card span-6" data-widget="events">
             <div class="card-head">
@@ -170,11 +244,14 @@
               </div>
             </div>
             <div class="item-list" id="eventList"></div>
-            <form class="form-inline" data-kind="event">
-              <input type="datetime-local" name="detail" required aria-label="Terminzeit">
+            <form class="form-inline event-form" data-kind="event">
               <input name="text" placeholder="Neuer Termin …" required maxlength="500" aria-label="Termin">
+              <label class="event-field"><span>Datum</span><input type="date" name="date" required></label>
+              <label class="event-field"><span>Uhrzeit (leer = ganztägig)</span><input type="time" name="time"></label>
+              <input name="location" placeholder="Ort (optional)" maxlength="120" aria-label="Ort">
               <button class="btn-primary" type="submit">Eintragen</button>
             </form>
+            <p class="soft">Ohne Uhrzeit gilt der Termin als ganztägig.</p>
           </article>
 
           <!-- Family Notes Pinnwand -->
@@ -268,6 +345,99 @@
       <!-- TAB 5: FAMILY LISTS -->
       <section id="family" class="tab">
         <div class="grid">
+          <article class="card span-12" id="wasteCard" aria-labelledby="wasteTitle">
+            <h2 id="wasteTitle">Abfallkalender</h2>
+            <div id="wasteSource" class="muted"></div>
+            <div id="wasteNotice" role="status" hidden></div>
+            <div id="wasteRows"></div>
+            <details id="wasteAll" hidden>
+              <summary>Alle kommenden Abholungen</summary>
+              <ul id="wasteAgenda" tabindex="0" aria-label="Alle kommenden Abholungen"></ul>
+            </details>
+            <details id="wasteManage">
+              <summary>Kalender und Erinnerungen einrichten</summary>
+              <fieldset id="wasteControls">
+                <legend>1. Abfallkalender finden</legend>
+                <div class="form-inline">
+                  <label class="event-field">Ort oder PLZ<input id="wasteTown" maxlength="80" autocomplete="off" placeholder="z. B. 85049"></label>
+                  <button type="button" id="wasteLookup">Anbieter suchen</button>
+                </div>
+                <p id="wasteProvider" aria-live="polite"></p>
+                <div id="wasteAddress" hidden>
+                  <p class="muted">Jumomind liefert das Straßenverzeichnis. Beim Abruf erhält der Dienst die Gemeinde und eine Gebietsnummer, die eine einzelne Hausnummer bezeichnen kann.</p>
+                  <div class="form-inline" id="wasteChoice" hidden>
+                    <label class="event-field">Straße<input id="wasteStreet" list="wasteStreetList" autocomplete="off" placeholder="Straße auswählen"></label>
+                    <datalist id="wasteStreetList"></datalist>
+                    <label class="event-field">Hausnummer oder Gebiet<select id="wasteNumber"></select></label>
+                    <button type="button" id="wasteFetch">Termine prüfen</button>
+                  </div>
+                </div>
+                <section id="wasteGuide" aria-labelledby="wasteGuideTitle">
+                  <h3 id="wasteGuideTitle">So findest du deine Termine</h3>
+                  <div class="chip-row" id="wasteLinks"></div>
+                  <ol>
+                    <li id="wasteGuideFirst">Wähle auf der Website deiner Kommune Straße und Hausnummer aus.</li>
+                    <li>Suche nach „iCal“, „ICS“, „Kalender exportieren“ oder „Abonnieren“. Wenn es keinen Export gibt, kannst du eine PDF öffnen oder die Termine selbst eintragen.</li>
+                    <li id="wasteDevice"></li>
+                  </ol>
+                  <details><summary>Hilfe für Android und Computer</summary>
+                    <p><strong>Android</strong> · Lade die Datei im Browser herunter und wähle sie unten über „Dateien“ und „Downloads“ aus. Für ein Abo halte den Kalenderlink gedrückt und kopiere die Linkadresse.</p>
+                    <p><strong>Computer</strong> · Speichere die Datei im Downloadordner. Einen Abo-Link kopierst du per Rechtsklick auf den iCal-Link. Bei einer druckbaren Terminliste kannst du „Drucken“ und „Als PDF speichern“ versuchen.</p>
+                  </details>
+                </section>
+                <h3>2. Termine hinzufügen</h3>
+                <label class="event-field">ICS-Datei oder PDF öffnen
+                  <input type="file" id="wasteFile" accept=".ics,.pdf,text/calendar,application/pdf">
+                </label>
+                <p class="muted">PDF mit lesbarem Text und Datum pro Zeile. Scans und reine Farbraster bitte manuell übertragen.</p>
+                <div id="wasteShifts" hidden></div>
+                <details id="wasteSubscription">
+                  <summary>Kalenderlink abonnieren</summary>
+                  <p>Verwende einen direkten HTTPS- oder webcal-Link zu einem reinen Abfallkalender. Zum Abruf geht der Link über den Heimserver an den Anbieter. Nur dieser Browser speichert ihn und aktualisiert das Abo bei geöffneter App täglich.</p>
+                  <label class="event-field">Abo-Link<input type="url" autocomplete="off" spellcheck="false" id="wasteUrl" maxlength="4096" placeholder="https://…/kalender.ics"></label>
+                  <button type="button" id="wasteReadLink">Abo prüfen</button>
+                </details>
+                <details id="wasteManual">
+                  <summary>Termine selbst eintragen</summary>
+                  <p>Gib je Abfallart den ersten regulären Termin und den Abstand an. Prüfe Feiertage und passe Ausnahmen in der Vorschau an.</p>
+                  <div id="wasteRules"></div>
+                  <div class="chip-row">
+                    <button type="button" id="wasteAddRule">Abfallart hinzufügen</button>
+                    <button type="button" id="wasteBuild">Termine berechnen</button>
+                  </div>
+                </details>
+                <div id="wastePreview" hidden>
+                  <h3 tabindex="-1" id="wasteReview">3. Vorschau prüfen</h3>
+                  <p id="wastePreviewText"></p>
+                  <div id="wasteKinds"></div>
+                  <details id="wasteCheckDates" hidden>
+                    <summary>Termine prüfen und korrigieren</summary>
+                    <div id="wasteCorrections"></div>
+                  </details>
+                  <p class="muted" id="wasteReplaceHint">Übernehmen ersetzt den gemeinsamen Kalender samt Häkchen auf allen Geräten. Prüfe vorher die Abfallarten.</p>
+                  <label class="switch-row" id="wasteKeepLabel" hidden>Frühere Kalenderjahre samt Häkchen behalten<input id="wasteKeep" type="checkbox"></label>
+                  <div class="chip-row">
+                    <button type="button" class="btn-primary" id="wasteSave">Kalender übernehmen</button>
+                    <button type="button" id="wasteCancel">Abbrechen</button>
+                  </div>
+                </div>
+                <div id="wastePrefs" hidden>
+                  <label class="switch-row">Am Vorabend erinnern<input type="checkbox" id="wasteEnabled"></label>
+                  <label class="event-field">Uhrzeit in Deutschland<input type="time" id="wasteTime" value="18:00"></label>
+                  <label class="switch-row">Abfallarten heute und morgen im Ruhemodus zeigen<input type="checkbox" id="wasteShowRest"></label>
+                  <p class="muted">Hinweise erscheinen in der offenen App. Im Standby oder bei geschlossener App ist keine Zustellung garantiert.</p>
+                  <div class="chip-row">
+                    <button type="button" id="wasteSettings">Erinnerung speichern</button>
+                    <button type="button" id="wasteNotify">Systemhinweise auf diesem Gerät aktivieren</button>
+                    <button type="button" id="wasteRefresh">Termine aktualisieren</button>
+                    <button type="button" id="wasteUnsub">Abo beenden und Termine behalten</button>
+                    <button type="button" class="btn-danger" id="wasteClear">Kalender entfernen</button>
+                  </div>
+                </div>
+              </fieldset>
+            </details>
+            <div id="wasteStatus" role="status"></div>
+          </article>
           <article class="card span-6">
             <div class="card-kicker">Einkauf</div>
             <h2>Das brauchen wir</h2>
@@ -317,6 +487,40 @@
             </div>
           </article>
 
+          <article class="card span-12" id="finishCard" aria-labelledby="finishTitle">
+            <h2 id="finishTitle" tabindex="-1">Gemeinsam fertig</h2>
+            <p class="muted">Plane mehrere Dinge für dieselbe Uhrzeit. Du arbeitest an einem Teil, während andere schon von allein weiterlaufen.</p>
+            <form id="finishForm">
+              <div class="chip-row">
+                <label>Tag<select id="finishDay"><option>Heute</option><option>Morgen</option></select></label>
+                <label>Fertig um<input id="finishTime" type="time" required></label>
+              </div>
+              <p>Trage je Teil zuerst deine Arbeitszeit ein und danach die Wartezeit, etwa zum Garen.</p>
+              <div id="finishInputs"></div>
+              <div class="chip-row">
+                <button class="btn-primary" type="submit">Plan berechnen</button>
+                <button type="button" id="finishAdd">Teil hinzufügen</button>
+                <button type="button" id="finishExample">Küchenbeispiel</button>
+              </div>
+            </form>
+            <div id="finishRun" hidden>
+              <p id="finishGoal"></p>
+              <div class="chip-row">
+                <strong id="finishNext" role="status"></strong>
+                <span id="finishCountdown"></span>
+                <button class="btn-primary" id="finishStart">Jetzt starten</button>
+              </div>
+              <ol id="finishRows"></ol>
+              <div class="chip-row">
+                <button id="finishUndo">Letzten Start zurücknehmen</button>
+                <button id="finishEdit">Neu planen</button>
+                <button id="finishClear">Plan löschen</button>
+              </div>
+            </div>
+            <p id="finishError" role="alert"></p>
+            <p class="muted">Nur in diesem Browser. Hinweise erscheinen in der offenen App. Im Standby kann das Gerät sie verpassen.</p>
+          </article>
+
           <article class="card span-12">
             <div class="card-kicker">Lokale Medienablage</div>
             <h2>Eure Mediathek</h2>
@@ -330,6 +534,28 @@
       <!-- TAB 7: SETTINGS -->
       <section id="settings" class="tab">
         <div class="grid">
+          <article class="card span-6">
+            <h2>Bewohner &amp; persönliche Begrüßung</h2>
+            <p class="muted">Ein Profil reicht für alle Geräte im Heimnetz. Zuhause. speichert Vorname und Gesichtsmerkmale auf dem Heimserver. Die Kamera wird auf jedem Gerät separat eingeschaltet.</p>
+            <form id="residentForm" class="field">
+              <label for="residentName">Vorname</label>
+              <input id="residentName" required maxlength="40" autocomplete="off">
+              <label><input id="residentConsent" type="checkbox" required> Mein Name und meine Gesichtsmerkmale dürfen im Haushalt zur Begrüßung auf verbundenen Geräten verwendet werden.</label>
+              <button id="residentAdd" class="btn-primary" type="submit">Profil hinzufügen</button>
+            </form>
+            <video id="residentPreview" class="resident-preview" muted playsinline hidden aria-label="Vorschau der Frontkamera"></video>
+            <p id="residentStatus" class="soft" role="status"></p>
+            <ul id="residentList" class="resident-list"></ul>
+            <div id="residentLegacy" hidden>
+              <h3>Bisherige Profile auf diesem Gerät</h3>
+              <p class="soft">Ein bisheriges Profil kannst du mit Zustimmung der Person einmal übernehmen.</p>
+              <ul id="residentLegacyList" class="resident-list"></ul>
+            </div>
+            <div class="chip-row">
+              <button id="residentToggle" class="btn-intel" type="button">Begrüßung einschalten</button>
+              <button id="residentTest" class="btn-ghost" type="button">Ton testen</button>
+            </div>
+          </article>
           <!-- Location Settings -->
           <article class="card span-6">
             <div class="card-kicker">Standort &amp; Datenschutz</div>
@@ -413,17 +639,34 @@
             <button class="btn-primary" id="btnSaveAppearance">Darstellung speichern</button>
           </article>
 
-          <!-- Spacedesk & Backup -->
+          <!-- Rest screen content & privacy -->
+          <article class="card span-6" id="restPrivacyCard">
+            <div class="card-kicker">Ruhebildschirm &amp; Privatsphäre</div>
+            <h2>Was Gäste aus der Entfernung sehen</h2>
+            <p class="muted">Der Ruhebildschirm ist für alle im Raum sichtbar. Lege fest, welche Angaben dort erscheinen. Änderungen gelten sofort auf allen Geräten.</p>
+            <label class="switch-row"><span>Nächstes Gebet anzeigen</span><input type="checkbox" data-rest-pref="show_prayer" style="width:24px;height:24px"></label>
+            <label class="switch-row"><span>Nächsten Termin anzeigen</span><input type="checkbox" data-rest-pref="show_event" style="width:24px;height:24px"></label>
+            <label class="switch-row"><span>Termintitel anzeigen (sonst „Privater Termin“)</span><input type="checkbox" data-rest-pref="show_event_title" style="width:24px;height:24px"></label>
+            <label class="switch-row"><span>Ort des Termins anzeigen</span><input type="checkbox" data-rest-pref="show_event_location" style="width:24px;height:24px"></label>
+          </article>
+
+          <!-- Spacedesk, Multi-Device Sync & Backup -->
           <article class="card span-6">
-            <div class="card-kicker">System &amp; Sicherung</div>
-            <h2>Zweitbildschirm &amp; Datensicherung</h2>
-            <p class="muted">Konfiguriere deinen gekoppelten Computer für spacedesk oder lade eine vollständige Sicherung aller Daten herunter.</p>
+            <div class="card-kicker">Heimnetz-Sync, Geräte &amp; Sicherung</div>
+            <h2>Handy, Tablet &amp; PC im selben WLAN verbinden</h2>
+            <p class="muted">Zuhause. ist für dein privates Heimnetz gedacht: Alle Geräte im selben WLAN synchronisieren in Echtzeit – ohne zusätzliche App (wie Tailscale) auf Handy oder Tablet.</p>
+            <div class="switch-row">
+              <span>Nur Geräte im selben WLAN/Heimnetz erlauben (empfohlen)</span>
+              <input type="checkbox" id="chkLanOnly" style="width:24px;height:24px">
+            </div>
             <div class="chip-row">
+              <button class="btn-primary" id="btnShowQrSettings">⊞ QR-Code anzeigen (scannen)</button>
+              <button class="btn-ghost" id="btnCopySyncLink">🔗 WLAN-Link kopieren</button>
               <button class="btn-intel" id="btnSettingsSpacedesk">🖥 spacedesk konfigurieren</button>
-              <button class="btn" id="btnExportBackup">↓ Vollständige Sicherung (JSON)</button>
+              <button class="btn" id="btnExportBackup">↓ Haushaltsdaten exportieren (JSON)</button>
               <button class="btn-ghost" id="btnWakeLock">⚡ Display wach halten</button>
             </div>
-            <p class="soft">Alle Daten liegen lokal in <code>family.sqlite</code> auf deinem PC. Bei vorübergehendem Internetausfall zeigt Zuhause. automatisch zwischengespeicherte Wetter- und Gebetsdaten an.</p>
+            <p class="soft">Scanne den QR-Code einfach mit der Kamera von Handy oder Tablet im selben WLAN – kein Abtippen langer Adressen, keine Zusatz-App nötig.</p>
           </article>
         </div>
       </section>
@@ -438,10 +681,49 @@
   <!-- Ambient Night / Rest Mode Overlay -->
   <div id="rest" role="dialog" aria-label="Ambient-Ruhemodus (tippen zum Beenden)">
     <div id="restMeta">
-      <span id="restNextPrayer"></span>
-      <span id="restWeather"></span>
+      <div class="rest-weather" id="restWeather" hidden>
+        <span class="rest-weather-icon" id="restWeatherIcon" aria-hidden="true"></span>
+        <span class="rest-weather-temp" id="restWeatherTemp"></span>
+        <span class="rest-weather-text">
+          <span id="restWeatherLabel"></span>
+          <span class="rest-weather-range" id="restWeatherRange"></span>
+        </span>
+      </div>
     </div>
-    <div id="restClock">--:--</div>
+    <div id="restStage">
+      <div id="restClock">--:--</div>
+      <div id="restDate"></div>
+      <div class="rest-cards">
+        <section class="rest-card rest-card-prayer" id="restPrayerCard" aria-label="Gebetszeiten">
+          <div class="rest-prayer-prev" id="restPrayerPrev" hidden>
+            <span class="rest-kicker">Aktuell</span>
+            <span class="rest-prayer-prev-name" id="restPrayerPrevName"></span>
+            <span class="rest-prayer-prev-time" id="restPrayerPrevTime"></span>
+          </div>
+          <div class="rest-kicker">Als Nächstes</div>
+          <div class="rest-prayer-line">
+            <span class="rest-prayer-name" id="restPrayerName">–</span>
+            <span class="rest-prayer-time" id="restPrayerTime"></span>
+          </div>
+          <div class="rest-countdown" id="restPrayerCountdown" aria-live="off"></div>
+          <div class="rest-progress" id="restPrayerProgress" role="progressbar" aria-label="Zeit seit dem letzten Gebet" aria-valuemin="0" aria-valuemax="100" hidden><i></i></div>
+        </section>
+        <section class="rest-card rest-card-event" id="restEventCard" aria-label="Nächster Termin">
+          <div class="rest-kicker">Nächster Termin</div>
+          <div class="rest-event-title" id="restEventTitle">Keine anstehenden Termine</div>
+          <div class="rest-event-time" id="restEventTime"></div>
+          <div class="rest-event-when" id="restEventWhen"></div>
+          <div class="rest-event-location" id="restEventLocation"></div>
+        </section>
+      </div>
+    </div>
+    <div id="wasteRest" hidden></div>
+    <section id="restName" aria-label="Ein Name Allahs" aria-live="off">
+      <div id="restName-arabic" lang="ar" dir="rtl"></div>
+      <div class="rest-name-heading"><strong id="restName-transliteration"></strong> · <span id="restName-meaning"></span></div>
+      <p id="restName-explanation"></p>
+      <p class="rest-name-practice" id="restName-practice"></p>
+    </section>
     <blockquote id="restQuote"></blockquote>
   </div>
 
@@ -460,6 +742,18 @@
   <script src="/static/js/routines.js"></script>
   <script src="/static/js/memory.js"></script>
   <script src="/static/js/ambient.js"></script>
+  <script src="/static/js/restinfo.js"></script>
+  <script src="/static/js/allah-names.js"></script>
+  <script src="/static/js/restnames.js"></script>
+  <script src="/static/js/timewindows.js"></script>
+  <script src="/static/js/residents.js"></script>
+  <script src="/static/js/resilience.js"></script>
+  <script src="/static/js/resilience-ui.js"></script>
+  <script src="/static/js/finish.js"></script>
+  <script src="/static/js/finish-ui.js"></script>
+  <script src="/static/js/waste.js"></script>
+  <script src="/static/js/waste-setup.js"></script>
+  <script src="/static/js/waste-ui.js"></script>
   <script src="/static/js/app.js"></script>
 </body>
 </html>

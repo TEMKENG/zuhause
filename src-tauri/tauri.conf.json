@@ -1,0 +1,41 @@
+{
+  "productName": "Zuhause",
+  "identifier": "de.heimnetz.zuhause",
+  "build": {
+    "frontendDist": "shell"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Zuhause.",
+        "url": "index.html",
+        "width": 1280,
+        "height": 800
+      }
+    ]
+  },
+  "bundle": {
+    "targets": [
+      "nsis"
+    ],
+    "icon": [
+      "icons/icon.ico",
+      "icons/icon.png"
+    ],
+    "windows": {
+      "nsis": {
+        "languages": [
+          "German",
+          "English",
+          "French"
+        ],
+        "displayLanguageSelector": true,
+        "installerHooks": "languages.nsh",
+        "installerIcon": "icons/icon.ico",
+        "uninstallerIcon": "icons/icon.ico",
+        "sidebarImage": "icons/nsis-sidebar.bmp",
+        "headerImage": "icons/nsis-header.bmp"
+      }
+    }
+  }
+}
