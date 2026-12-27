@@ -10,6 +10,9 @@ from __future__ import annotations
 import datetime
 import ipaddress
 import json
+import hmac
+import time
+from http.cookies import SimpleCookie, CookieError
 import mimetypes
 import os
 import pathlib
@@ -22,6 +25,7 @@ import urllib.parse
 from http.server import BaseHTTPRequestHandler
 from typing import Any, Callable, Dict, Optional
 
+from backend import waste, waste_links
 from backend.intelligence import (
     analyze_climate,
     build_daily_briefing,
@@ -95,6 +99,11 @@ def location_today(timezone_name: Any, now: Optional[datetime.datetime] = None) 
         return datetime.date.today()
 
 
+def session_signature(token, scope, host, payload):
+    msg = f"zuhause:v1:{scope}:{host}:{payload}"
+    return hmac.digest(token.encode(), msg.encode(), "sha256").hex()
+
+
 class AppContext:
     """Dependency container for the HTTP request handler."""
 
@@ -107,6 +116,7 @@ class AppContext:
         prayer_provider: Optional[PrayerProvider] = None,
         geocoding_provider: Optional[GeocodingProvider] = None,
         spacedesk_probe: Callable[[str, int, float], Dict[str, Any]] = tcp_probe,
+        background_updates: bool = False,
     ):
         self.root = pathlib.Path(root)
         data_dir_env = os.environ.get("ZUHAUSE_DATA_DIR", "").strip()
@@ -126,13 +136,17 @@ class AppContext:
             self.token = token_file.read_text(encoding="utf-8").strip()
 
         self.storage = Storage(self.db_path)
-        fetcher = CachedFetcher(self.storage)
+        self.sync_bus = SyncBus()
+        fetcher = CachedFetcher(self.storage, on_refresh=(
+            (lambda: self.sync_bus.publish("providers")) if background_updates else None
+        ))
         self.weather_provider = weather_provider or OpenMeteoWeatherProvider(fetcher)
         self.prayer_provider = prayer_provider or AlAdhanPrayerProvider(fetcher)
-        self.geocoding_provider = geocoding_provider or OpenMeteoGeocodingProvider(fetcher)
+        self.geocoding_provider = geocoding_provider or OpenMeteoGeocodingProvider(
+            CachedFetcher(self.storage) if background_updates else fetcher
+        )
         self.spacedesk_probe = spacedesk_probe
         self.instance_id = secrets.token_hex(6)
-        self.sync_bus = SyncBus()
 
     def get_weather_safe(self, settings: Dict[str, Any]) -> Dict[str, Any]:
         loc = settings["location"]
@@ -239,6 +253,8 @@ class AppContext:
             "active_routines": active_routines,
             "ambient": ambient,
             "memories": memories,
+            "waste": self.storage.get_waste(),
+            "waste_cities": waste.CITIES,
             "items": items,
             "sensors": sensors,
             "spacedesk": spacedesk,
@@ -260,6 +276,8 @@ def make_handler(ctx: AppContext):
             self.send_header("Content-Length", str(len(body)))
             self.send_header("Cache-Control", "no-store")
             self.send_header("X-Content-Type-Options", "nosniff")
+            if getattr(self, "session_cookie", None):
+                self.send_header("Set-Cookie", self.session_cookie)
             self.end_headers()
             self.wfile.write(body)
 
@@ -273,10 +291,39 @@ def make_handler(ctx: AppContext):
                 raise ValueError("JSON-Objekt erwartet")
             return obj
 
+        def valid_key(self) -> bool:
+            candidate = self.headers.get("X-Family-Key", "")
+            return bool(candidate) and secrets.compare_digest(candidate.encode(), ctx.token.encode())
+
+        def session_signature(self, payload):
+            scope = "https" if isinstance(self.connection, ssl.SSLSocket) else "http"
+            return session_signature(ctx.token, scope, self.headers.get("Host"), payload)
+
+        def pair(self):
+            if not self.valid_key():
+                return self.send_payload({"error": "Zugangsschlüssel prüfen"}, 403)
+            lifetime = 30 * 86400
+            payload = f"{int(time.time()) + lifetime}.{secrets.token_hex(16)}"
+            secure = "; Secure" if isinstance(self.connection, ssl.SSLSocket) else ""
+            self.session_cookie = (f"zuhause={payload}.{self.session_signature(payload)}; "
+                                   f"Path=/; HttpOnly; SameSite=Strict; Max-Age={lifetime}{secure}")
+            self.send_payload({"ok": True})
+
         def authorized(self) -> bool:
-            q = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
-            candidate = self.headers.get("X-Family-Key", q.get("key", [""])[0])
-            return secrets.compare_digest(str(candidate), ctx.token)
+            if self.headers.get("X-Family-Key"):
+                return self.valid_key()
+            path = urllib.parse.urlsplit(self.path).path
+            stream = self.command == "GET" and (path == "/api/events" or path.startswith("/media/"))
+            if not stream and self.headers.get("X-Zuhause-Client") != "dashboard":
+                return False
+            try:
+                cookie = SimpleCookie(self.headers.get("Cookie", ""))
+                value = cookie["zuhause"].value
+            except (CookieError, KeyError):
+                return False
+            match = re.fullmatch(r"([0-9]{10})\.([a-f0-9]{32})\.([a-f0-9]{64})", value)
+            return bool(ctx.token and match and int(match[1]) > time.time() and
+                        secrets.compare_digest(match[3], self.session_signature(value.rsplit(".", 1)[0])))
 
         def lan_allowed(self) -> bool:
             env_override = os.environ.get("ZUHAUSE_LAN_ONLY", "").strip().lower()
@@ -294,7 +341,7 @@ def make_handler(ctx: AppContext):
             client_ip = self.client_address[0]
             forwarded = self.headers.get("X-Forwarded-For", "") or self.headers.get("CF-Connecting-IP", "")
             encrypted = isinstance(self.connection, ssl.SSLSocket)
-            return (bool(self.headers.get("X-Family-Key")) and is_local_lan_client(client_ip, forwarded)
+            return (self.authorized() and is_local_lan_client(client_ip, forwarded)
                     and (encrypted or ipaddress.ip_address(client_ip).is_loopback))
 
         def serve_safe_file(self, base_dir: pathlib.Path, rel_path: str) -> None:
@@ -310,6 +357,8 @@ def make_handler(ctx: AppContext):
                 self.send_payload({"error": "Nicht gefunden"}, 404)
                 return
             mime = mimetypes.guess_type(target.name)[0] or "application/octet-stream"
+            if target.suffix == ".mjs":
+                mime = "text/javascript"
             if mime.startswith("text/") or mime in ("application/javascript", "application/json"):
                 mime += "; charset=utf-8"
             self.send_payload(target.read_bytes(), 200, mime)
@@ -384,7 +433,7 @@ def make_handler(ctx: AppContext):
             if path == "/api/pairing/qr":
                 tls_hostname = getattr(self.server, "tls_hostname", None)
                 if tls_hostname:
-                    url = f"https://{tls_hostname}:{self.server.server_port}/#{ctx.token}"
+                    url = f"https://{tls_hostname}:{self.server.server_port}/"
                     return self.send_payload(
                         {"url": url, "local_url": None, "all_urls": [url], "svg": render_qr_svg(url)}
                     )
@@ -392,13 +441,13 @@ def make_handler(ctx: AppContext):
                 port_part = host_hdr.split(":")[1] if ":" in host_hdr else str(os.environ.get("PORT", os.environ.get("ZUHAUSE_PORT", "8765")))
                 ips = [ip for ip in discover_local_ipv4_addresses() if not ip.startswith("100.")]
                 primary_ip = ips[0] if ips else "127.0.0.1"
-                wlan_url = f"http://{primary_ip}:{port_part}/#{ctx.token}"
-                local_name = f"http://{socket.gethostname().lower()}.local:{port_part}/#{ctx.token}"
+                wlan_url = f"http://{primary_ip}:{port_part}/"
+                local_name = f"http://{socket.gethostname().lower()}.local:{port_part}/"
                 return self.send_payload(
                     {
                         "url": wlan_url,
                         "local_url": local_name,
-                        "all_urls": [f"http://{ip}:{port_part}/#{ctx.token}" for ip in ips],
+                        "all_urls": [f"http://{ip}:{port_part}/" for ip in ips],
                         "svg": render_qr_svg(wlan_url),
                     }
                 )
@@ -485,6 +534,8 @@ def make_handler(ctx: AppContext):
                 )
             parsed = urllib.parse.urlsplit(self.path)
             path = parsed.path
+            if path == "/api/pairing":
+                return self.pair()
 
             if not self.authorized():
                 return self.send_payload({"error": "Zugangsschlüssel fehlt oder ungültig"}, 403)
@@ -493,7 +544,7 @@ def make_handler(ctx: AppContext):
                 return self.send_payload({"error": "Bewohnerprofile benötigen einen sicheren Zugang im Heimnetz."}, 403)
 
             try:
-                body = self.read_json()
+                body = self.read_json(512000 if path == "/api/waste" else 32768)
             except OverflowError:
                 return self.send_payload({"error": "Anfrage zu groß"}, 413)
             except (ValueError, json.JSONDecodeError):
@@ -501,6 +552,35 @@ def make_handler(ctx: AppContext):
 
             try:
                 origin = self.headers.get("X-Device-Id", "")
+                if path == "/api/waste":
+                    action = body.get("action")
+                    if action == "feed":
+                        return self.send_payload({"ics": waste_links.feed(body.get("url"))})
+                    if action == "directory":
+                        name = str(body.get("name", "")).strip()
+                        names = waste.places_for(name)
+                        try:
+                            matches = waste.directory(name, names)
+                        except waste.Unavailable:
+                            matches = []
+                        town = name
+                        if name.isdigit():
+                            town = "Hamburg" if "hamburg" in names else next(iter(names)).title() if len(names) == 1 else ""
+                        return self.send_payload({"matches": matches, "town": town,
+                                                  "website": waste_links.municipality(town)})
+                    if action == "streets":
+                        return self.send_payload({"streets": waste.streets(body.get("city"))})
+                    if action == "preview":
+                        return self.send_payload({"events": waste.collections(body.get("city"), body.get("area"))})
+                    current = ctx.storage.get_waste()
+                    conflict = {"error": "Kalender wurde inzwischen geändert. Bitte erneut prüfen."}
+                    if body.get("revision") != current["revision"]:
+                        return self.send_payload(conflict, 409)
+                    calendar = waste.change(current, body)
+                    if not ctx.storage.save_waste(calendar):
+                        return self.send_payload(conflict, 409)
+                    ctx.sync_bus.publish("waste", origin=origin)
+                    return self.send_payload({"waste": calendar})
                 if path == "/api/residents":
                     action = body.get("action")
                     if action == "add":
@@ -527,6 +607,7 @@ def make_handler(ctx: AppContext):
                             str(body.get("text", "")),
                             str(body.get("detail", "")),
                             str(body.get("location", "")),
+                            request_id=str(body.get("request_id", "")),
                         )
                     ctx.sync_bus.publish("items", origin=origin)
                     return self.send_payload({"ok": True})
@@ -597,6 +678,8 @@ def make_handler(ctx: AppContext):
                     return self.send_payload({"ok": True, "sensor": sensor})
 
                 return self.send_payload({"error": "Endpunkt nicht gefunden"}, 404)
+            except waste.Unavailable as exc:
+                return self.send_payload({"error": str(exc)}, 502)
             except (ValueError, KeyError, TypeError) as exc:
                 return self.send_payload({"error": str(exc) or "Ungültige Eingabe"}, 400)
 
@@ -660,14 +743,14 @@ if __name__ == "__main__":
     server = create_server(host, port, ctx, tls_context=tls_context, tls_hostname=tls_hostname)
     port = server.server_port
     if tls_hostname:
-        print(f"Zuhause. WLAN:      https://{tls_hostname}:{port}/#{ctx.token}", flush=True)
+        print(f"Zuhause. WLAN:      https://{tls_hostname}:{port}/", flush=True)
     else:
         ips = [ip for ip in discover_local_ipv4_addresses() if not ip.startswith("100.")]
-        print(f"Zuhause. Lokal:     http://127.0.0.1:{port}/#{ctx.token}", flush=True)
+        print(f"Zuhause. Lokal:     http://127.0.0.1:{port}/", flush=True)
         for ip in ips:
-            print(f"Zuhause. WLAN:      http://{ip}:{port}/#{ctx.token}", flush=True)
-        print(f"Zuhause. Kurzname:  http://{socket.gethostname().lower()}.local:{port}/#{ctx.token}", flush=True)
-    print("Tipp: Für Handy/Tablet einfach in Zuhause. auf 'QR-Code' klicken & abfotografieren.", flush=True)
+            print(f"Zuhause. WLAN:      http://{ip}:{port}/", flush=True)
+        print(f"Zuhause. Kurzname:  http://{socket.gethostname().lower()}.local:{port}/", flush=True)
+    print("Gerät verbinden: Schlüssel aus access.key oder ZUHAUSE_ACCESS_KEY separat eingeben.", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

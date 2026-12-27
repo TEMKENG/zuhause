@@ -1,5 +1,5 @@
 /* Zuhause. Service Worker — App Shell Cache + Network-First API */
-var CACHE_NAME = "zuhause-shell-v8";
+var CACHE_NAME = "zuhause-shell-v15";
 var SHELL_ASSETS = [
   "/",
   "/manifest.webmanifest",
@@ -19,6 +19,13 @@ var SHELL_ASSETS = [
   "/static/js/residents.js",
   "/static/js/resilience.js",
   "/static/js/resilience-ui.js",
+  "/static/js/finish.js",
+  "/static/js/finish-ui.js",
+  "/static/js/waste.js",
+  "/static/js/waste-setup.js",
+  "/static/pdfjs/pdf.min.mjs",
+  "/static/pdfjs/pdf.worker.min.mjs",
+  "/static/js/waste-ui.js",
   "/static/js/app.js"
 ];
 
@@ -47,7 +54,7 @@ self.addEventListener("fetch", function (event) {
   var req = event.request;
   if (req.method !== "GET") return;
   var url = new URL(req.url);
-  if (url.origin !== self.location.origin) return;
+  if (url.origin !== self.location.origin || url.searchParams.has("key")) return;
 
   // Never cache SSE streams or API mutations/snapshots in SW (handled by app localStorage cache)
   if (url.pathname.indexOf("/api/") === 0 || url.pathname.indexOf("/media/") === 0) {

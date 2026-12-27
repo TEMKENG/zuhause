@@ -47,11 +47,41 @@
     $("connText").textContent = text;
   }
 
+  function pairDevice() {
+    var input = el("input", { id: "pairKey", type: "password", required: "", autocomplete: "off" });
+    var error = el("p", { role: "alert" });
+    var submit = el("button", { class: "btn-primary", text: "Gerät verbinden", type: "submit" });
+    var form = el("form", { id: "pairForm" }, [
+      el("label", { for: "pairKey", text: "Zugangsschlüssel vom Heimserver" }),
+      input, error, submit
+    ]);
+    form.onsubmit = function (event) {
+      event.preventDefault();
+      var key = input.value.trim();
+      if (!/^[!-~]+$/.test(key)) {
+        error.textContent = "Bitte prüfe den Schlüssel.";
+        return;
+      }
+      submit.disabled = true;
+      API.request("/api/pairing", { key: key }, function (err) {
+        input.value = "";
+        submit.disabled = false;
+        if (err) {
+          error.textContent = err.message;
+          input.focus();
+        } else global.location.reload();
+      });
+    };
+    API.openModal("Mit Zuhause verbinden", form);
+    input.focus();
+  }
+
   function loadDashboard(silent) {
     API.request("/api/dashboard", null, function (err, data) {
       if (err) {
         if (err.status === 403) {
           setConnectionStatus(false, "Zugangsschlüssel prüfen", "err");
+          if (!silent) pairDevice();
           return;
         }
         var cached = API.loadSnapshotCache();
@@ -87,6 +117,7 @@
       }
       $("lastSyncText").textContent = "Aktualisiert " + new Date().toLocaleTimeString("de-DE");
       renderAll(data, false);
+      flushPending();
       if (!silent) checkPrayerNotification(data);
     });
   }
@@ -111,6 +142,7 @@
     applyWidgetVisibility(appearance);
 
     global.ZuhauseBriefing.render(snap.briefing);
+    global.ZuhauseWasteUI.render(snap, fromOfflineCache, function () { loadDashboard(true); });
     global.ZuhauseClimate.render(snap.climate, function () { loadDashboard(true); });
     global.ZuhauseRoutines.render(snap.routines, snap.active_routines, function () { loadDashboard(true); });
     global.ZuhauseMemory.render(snap.memories, function () { loadDashboard(true); });
@@ -286,13 +318,57 @@
     } catch (e) {}
   }
 
+  var pendingPrefix = "zuhause_pending_item_";
+  var flushing = false;
+
+  function pendingItems() {
+    var items = [];
+    Object.keys(localStorage).forEach(function (key) {
+      if (key.indexOf(pendingPrefix) !== 0) return;
+      try {
+        var item = JSON.parse(localStorage.getItem(key));
+        if (item && key === pendingPrefix + item.request_id && item.kind && !item.action) items.push(item);
+      } catch (e) { /* Ignore damaged entries. */ }
+    });
+    return items;
+  }
+
+  function flushPending() {
+    if (flushing) return;
+    var queue = pendingItems();
+    if (!queue.length) return;
+    flushing = true;
+    function next() {
+      var item = queue.shift();
+      if (!item) {
+        flushing = false;
+        loadDashboard(true);
+        return;
+      }
+      API.request("/api/items", item, function (err) {
+        if (err) {
+          flushing = false;
+          if (!err.offline) API.toast("Eintrag noch nicht übertragen", err.message);
+          return;
+        }
+        localStorage.removeItem(pendingPrefix + item.request_id);
+        next();
+      });
+    }
+    next();
+  }
+
   function renderItems(items) {
+    var pending = pendingItems();
     ["note", "shop", "task", "event"].forEach(function (kind) {
       var list = $(kind + "List");
       if (!list) return;
       list.textContent = "";
       var entries = items.filter(function (i) { return i.kind === kind; });
-      if (!entries.length) {
+      pending.filter(function (i) { return i.kind === kind; }).forEach(function (item) {
+        list.appendChild(el("div", { class: "item-row", text: item.text + " · Wartet auf Verbindung" }));
+      });
+      if (!entries.length && !list.children.length) {
         var emptyText = {
           note: "Platz für liebe Worte und Erinnerungen.",
           shop: "Die Einkaufsliste ist leer.",
@@ -350,7 +426,23 @@
   }
 
   function mutateItem(payload, onDone) {
+    if (payload.kind && state.snapshot && payload.text.trim()) {
+      payload.request_id = Array.from(crypto.getRandomValues(new Uint8Array(16)), function (n) {
+        return ("0" + n.toString(16)).slice(-2);
+      }).join("");
+    }
     API.request("/api/items", payload, function (err) {
+      if (err && err.offline && payload.request_id) {
+        try {
+          localStorage.setItem(pendingPrefix + payload.request_id, JSON.stringify(payload));
+        } catch (e) {
+          return API.toast("Nicht gespeichert", "Lokaler Speicher ist nicht verfügbar.");
+        }
+        if (onDone) onDone();
+        renderItems(state.snapshot.items || []);
+        API.toast("Auf diesem Gerät gespeichert", "Übertragung beim nächsten Abgleich.");
+        return;
+      }
       if (err) API.toast("Nicht gespeichert", err.message);
       else {
         if (onDone) onDone();
@@ -532,7 +624,7 @@
         return;
       }
       files.forEach(function (name) {
-        var url = "/media/" + encodeURIComponent(name) + "?key=" + encodeURIComponent(API.key);
+        var url = "/media/" + encodeURIComponent(name);
         list.appendChild(el("a", {
           class: "btn btn-sm",
           href: url,
@@ -568,6 +660,8 @@
     $("restDate").textContent = d.toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" });
 
     global.ZuhauseRestInfo.update(d.getTime());
+    global.ZuhauseFinishUI.tick(d.getTime());
+    global.ZuhauseWasteUI.tick(d);
 
     if (state.timerEnd) {
       var s = Math.max(0, Math.ceil((state.timerEnd - Date.now()) / 1000));
@@ -735,10 +829,10 @@
         ]);
 
         API.openModal("Handy & Tablet per QR-Code verbinden", [
-          el("p", { class: "muted", style: "margin:0;text-align:center", text: "Halte die Kamera deines Handys oder Tablets im selben WLAN auf diesen QR-Code – kein Abtippen, keine Zusatz-App nötig." }),
+          el("p", { class: "muted", style: "margin:0;text-align:center", text: "Halte die Kamera deines Handys oder Tablets im selben WLAN auf diesen QR-Code und gib danach einmal den Zugangsschlüssel ein." }),
           qrWrap,
           urlBox,
-          data.local_url ? el("div", { class: "soft", style: "text-align:center", text: "Kurzname im WLAN: " + data.local_url.split("/#")[0] }) : null,
+          data.local_url ? el("div", { class: "soft", style: "text-align:center", text: "Kurzname im WLAN: " + data.local_url }) : null,
           actions
         ]);
       });
@@ -765,7 +859,7 @@
     });
 
     $("btnCopySyncLink").onclick = function () {
-      var shareUrl = window.location.origin + "/#" + API.key;
+      var shareUrl = window.location.origin + "/";
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(shareUrl).then(function () {
           API.toast("Zugangslink kopiert", "Auf Handy, Tablet oder PC im Browser öffnen.");
@@ -795,7 +889,8 @@
       document.addEventListener(evt, function () { state.lastTouch = Date.now(); }, { passive: true });
     });
     window.addEventListener("online", function () {
-      API.toast("Internet wieder verbunden", "Aktualisiere Daten …");
+      API.toast("Netzwerk verbunden", "Aktualisiere Daten …");
+      connectLiveSync();
       loadDashboard(false);
     });
     window.addEventListener("offline", function () {
@@ -816,12 +911,12 @@
   }
 
   function connectLiveSync() {
-    if (!("EventSource" in global) || !API.key) return;
+    if (!("EventSource" in global)) return;
     if (state.sse) {
       try { state.sse.close(); } catch (e) {}
     }
     var deviceType = /Android|iPhone|iPad/i.test(navigator.userAgent || "") ? "Mobil" : "PC";
-    var url = "/api/events?key=" + encodeURIComponent(API.key) + "&device=" + encodeURIComponent(deviceType);
+    var url = "/api/events?device=" + encodeURIComponent(deviceType);
     var es = new EventSource(url);
     state.sse = es;
 
@@ -874,6 +969,7 @@
   // Boot
   global.ZuhauseAmbient.initStars();
   bindEvents();
+  global.ZuhauseFinishUI.init();
   tick();
   loadDashboard(false);
   loadMedia();

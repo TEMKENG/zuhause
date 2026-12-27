@@ -12,15 +12,24 @@ Mit **Zuhause.** kannst du ein ungenutztes Tablet als gemeinsame Anlaufstelle f�
 - **Auf Tablet & Smartphone:** **Keine zusätzliche App** (kein Tailscale, kein VPN) nötig – einfach den vorhandenen Browser (Chrome / Safari) im **selben WLAN** nutzen!
 - **Optional (nur für Zweitbildschirm):** *spacedesk Driver Console* auf dem PC und *spacedesk Viewer* auf dem Tablet.
 
+## Windows-App ohne Heimserver
+
+Öffne das Setup und wähle **Deutsch**, **English** oder **Français**. Die Auswahl gilt für das Installationsprogramm. Bei vorhandenem WebView2 startet die installierte App auch beim ersten Öffnen ohne Internet, Python-Installation, DNS-Adresse oder Zugangsschlüssel. Fehlt WebView2, erfordert dessen Einrichtung gegebenenfalls Internet.
+
+Einkäufe, Aufgaben, Notizen und Termine bleiben auf diesem PC. Wetter und Gebetszeiten aktualisieren sich bei Verbindung im Hintergrund. Ohne Netz erscheinen die letzten verfügbaren Werte. Beim ersten Offline-Start fehlen sie noch. Auch die Ortssuche und das Laden externer Kalender benötigen Internet.
+
+Die Windows-App führt einen eigenen Haushalt. Sie übernimmt keine Daten vom bisherigen Heimserver und synchronisiert sich nicht mit anderen Geräten. Für einen gemeinsamen Haushalt verwende den Browser und den Heimserver wie unten beschrieben.
+
 ## Starten & verbinden
 1. **Server auf dem Windows-PC starten:**
    - Doppelklicke auf `Starten.cmd` im Projektordner (oder führe `python server.py` aus).
    - Das Konsolenfenster zeigt deine lokale Adresse und deine **WLAN-Adresse** an:
-     - `Zuhause. Lokal: http://127.0.0.1:8765/#<ZUGANGSSCHLÜSSEL>` (für den PC selbst)
-     - `Zuhause. WLAN:  http://<PC-WLAN-IP>:8765/#<ZUGANGSSCHLÜSSEL>` (für Tablet & Smartphone im selben WLAN)
+     - `Zuhause. Lokal: http://127.0.0.1:8765/` (für den PC selbst)
+     - `Zuhause. WLAN:  http://<PC-WLAN-IP>:8765/` (für Tablet & Smartphone im selben WLAN)
+   - Kopple zuerst den PC wie unten beschrieben.
 2. **Auf Tablet & Smartphone öffnen (am einfachsten per QR-Code):**
    - Klicke auf dem PC in `Zuhause.` oben rechts auf **⊞ QR-Code** (oder unter *⚙ Einrichten*) und scanne den Code einfach mit der Kamera deines Handys oder Tablets im **selben WLAN** – kein Abtippen langer URLs nötig!
-   - Alternativ die angezeigte **WLAN-Adresse inklusive `#<ZUGANGSSCHLÜSSEL>`** direkt im Browser öffnen. Für die freiwillige persönliche Begrüßung verwende die [HTTPS-Adresse](../betrieb/heimnetz-und-server.md#https-kamera).
+   - Öffne alternativ die **WLAN-Adresse**. Gib auf jedem Gerät im Feld **Zugangsschlüssel vom Heimserver** den Inhalt von `access.key` im Datenverzeichnis ein (bei entsprechender Konfiguration den Wert von `ZUHAUSE_ACCESS_KEY`). Wähle **Gerät verbinden**. Die Sitzung gilt 30 Tage. Verwende im WLAN möglichst die [HTTPS-Adresse](../betrieb/heimnetz-und-server.md#https-kamera).
    - Änderungen auf dem Handy sind sofort in Echtzeit auf Tablet und PC sichtbar.
    - **Tipp:** Wenn der Browser **„Zum Startbildschirm hinzufügen“** anbietet, kannst du Zuhause. danach direkt über das Symbol öffnen.
 

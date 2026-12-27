@@ -54,7 +54,7 @@
     return;
   }
 
-  const { $, toast, request, key } = window.ZuhauseAPI;
+  const { $, toast, request } = window.ZuhauseAPI;
   const form = $("residentForm");
   const nameField = $("residentName");
   const consent = $("residentConsent");
@@ -129,7 +129,7 @@
   }
 
   async function refresh() {
-    if (!window.isSecureContext || !key || document.hidden) return;
+    if (!window.isSecureContext || document.hidden) return;
     const version = ++requestVersion;
     const needsTemplates = enabled && cameraAvailable && !resting;
     try {
@@ -516,8 +516,6 @@
     status.textContent = window.isSecureContext
       ? "Dieser Browser unterstützt keinen Kamerazugriff."
       : "Öffne Zuhause. über die sichere HTTPS-Adresse im Heimnetz, um die Frontkamera zu nutzen.";
-  } else if (!key) {
-    status.textContent = "Öffne Zuhause. mit dem Zugangsschlüssel deines Haushalts.";
   }
   refresh();
   setInterval(refresh, 30000);

@@ -43,3 +43,19 @@ Links zu Dateien außerhalb von `docs/` (Quellcode, `agent.md`) als GitHub-Link 
 ## Versionen & Changelog
 
 Jeder Tag, an dem Änderungen in `develop` übernommen werden, bekommt eine eigene Version (`X.Y.Z` → `X.Y.(Z+1)`). Die Version steht nur in `VERSION`. Neue Einträge kommen in `CHANGELOG.md` unter **Unreleased**; `python scripts/changelog_tag.py` schließt den Tag ab und trägt die Merge-Commits ein (`--dry-run` zeigt vorher das Ergebnis). Die Regeln stehen im Kopf des [Changelogs](https://github.com/TEMKENG/zuhause/blob/develop/CHANGELOG.md).
+
+## Tauri-Client für Windows und Android {#tauri}
+
+Unter Windows baut `python scripts/app_build.py windows` einen NSIS-Installer. Er benötigt Windows x64, CPython x64, Git, PowerShell, Node mit npx, Rust und die Windows-Buildwerkzeuge. `--preview-patch` testet die nächste Patchversion aus `VERSION`, ohne den Tagesabschluss vorwegzunehmen.
+
+Die EXE benötigt das mitinstallierte Verzeichnis `runtime` und WebView2. Der lokale Python-Dienst lauscht ausschließlich auf `127.0.0.1:18765`. Ist der Port belegt, schlägt der Start geschlossen fehl. Das Fenster erhält sein Sitzungscookie über eine private Pipe. Beim Beenden schließt sich die Pipe und der Dienst stoppt. Die lokale Datenbank liegt unter `%LOCALAPPDATA%\de.heimnetz.zuhause\Haushalt`. Ein vorhandener Heimserver bleibt unabhängig. Externe Wetter- und Gebetsdaten aktualisieren sich im Hintergrund.
+
+- Android benötigt JDK, SDK, NDK, ANDROID_HOME, NDK_HOME und das Rust-Ziel aarch64-linux-android. `python scripts/app_build.py android --server https://heimserver.local:8765/` bereitet eine ARM64-Debug-APK vor. Verwende ein vom Gerät akzeptiertes Zertifikat. Der Android-Build ist noch unbestätigt.
+
+Im Browser und unter Android bleiben bei Internetausfall Listen und Termine über den Heimserver verfügbar. Ohne Verbindung zum Heimserver zeigt der Service Worker auf HTTPS oder Loopback den letzten Snapshot. Lokale Planer funktionieren weiter. Neue Einkäufe, Aufgaben, Notizen und Termine warten lokal auf die Übertragung. Löschen und Statuswechsel erfordern den Heimserver. Beim Wiederverbinden lädt das Dashboard den Serverstand und startet Live-Sync erneut.
+
+### Windows-Messung
+
+Nach dem Windows-Build prüft `python tests/desktop_start.py` mit Playwright und zwei WebView2-Starts das Dashboard und einen lokal gespeicherten Einkauf. Der Test benötigt Port 18765, verwendet ein temporäres Profil und sperrt externe Dienstaufrufe in der Testkopie.
+
+Die sechs Handbuchbilder erzeugt `python tests/browser_screenshots.py` mit Playwright, Chromium, Testdatenbank und simulierten Diensten.

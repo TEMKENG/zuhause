@@ -97,11 +97,31 @@ class CachedFetcher:
         self,
         storage: Storage,
         http_get_json: Callable[[str, int], Any] = default_http_get_json,
+        on_refresh: Optional[Callable[[], None]] = None,
     ):
         self.storage = storage
         self.http_get_json = http_get_json
         self._lock = threading.Lock()
         self._mem: Dict[str, Dict[str, Any]] = {}
+        self.on_refresh = on_refresh
+        self._pending = set()
+        self._retry_after = {}
+
+    def _refresh(self, key, url):
+        try:
+            fresh = self.http_get_json(url, 12)
+            now = time.time()
+            self.storage.set_cache(key, fresh, now)
+            with self._lock:
+                self._mem[key] = {"data": fresh, "fetched_at": now}
+            if self.on_refresh:
+                self.on_refresh()
+        except Exception:
+            with self._lock:
+                self._retry_after[key] = time.monotonic() + 30
+        finally:
+            with self._lock:
+                self._pending.discard(key)
 
     def fetch(self, cache_key: str, url: str, ttl_seconds: int = 900) -> Dict[str, Any]:
         now = time.time()
@@ -120,6 +140,15 @@ class CachedFetcher:
                 "stale": False,
                 "source": "cache",
             }
+
+        if self.on_refresh is not None:
+            with self._lock:
+                if cache_key not in self._pending and time.monotonic() >= self._retry_after.get(cache_key, 0):
+                    self._pending.add(cache_key)
+                    threading.Thread(target=self._refresh, args=(cache_key, url), daemon=True).start()
+            if cached:
+                return {**cached, "stale": True, "source": "offline_fallback"}
+            raise ConnectionError("Noch keine lokalen Daten. Online-Aktualisierung im Hintergrund.")
 
         try:
             fresh = self.http_get_json(url, 12)

@@ -13,6 +13,7 @@ import json
 import pathlib
 import sqlite3
 from typing import Any, Dict, Iterator, List, Optional
+from backend import waste
 
 
 DEFAULT_SETTINGS: Dict[str, Any] = {
@@ -176,6 +177,8 @@ class Storage:
 
     def _init_schema(self) -> None:
         with self.connect() as db:
+            db.execute("CREATE TABLE IF NOT EXISTS item_requests(request_id TEXT PRIMARY KEY, item_id INTEGER NOT NULL)")
+            db.execute("CREATE TABLE IF NOT EXISTS waste_calendar(id INTEGER PRIMARY KEY, payload TEXT NOT NULL)")
             db.execute(
                 """
                 CREATE TABLE IF NOT EXISTS items(
@@ -302,7 +305,8 @@ class Storage:
             rows = db.execute("SELECT * FROM items ORDER BY done, detail, id DESC").fetchall()
             return [dict(r) for r in rows]
 
-    def add_item(self, kind: str, text: str, detail: str = "", location: str = "") -> int:
+    def add_item(self, kind: str, text: str, detail: str = "", location: str = "",
+                 request_id: str = "") -> int:
         if kind not in ("shop", "task", "event", "note"):
             raise ValueError("Ungültige Kategorie")
         clean_text = str(text).strip()[:500]
@@ -314,10 +318,19 @@ class Storage:
             clean_detail = normalize_event_start(clean_detail)
             clean_location = str(location or "").strip()[:120]
         with self.connect() as db:
+            if request_id:
+                if len(request_id) != 32 or any(c not in "0123456789abcdef" for c in request_id):
+                    raise ValueError("Ungültige Anfrage-ID")
+                db.execute("BEGIN IMMEDIATE")
+                previous = db.execute("SELECT item_id FROM item_requests WHERE request_id=?", (request_id,)).fetchone()
+                if previous:
+                    return previous[0]
             cur = db.execute(
                 "INSERT INTO items(kind, text, detail, location) VALUES(?, ?, ?, ?)",
                 (kind, clean_text, clean_detail, clean_location),
             )
+            if request_id:
+                db.execute("INSERT INTO item_requests VALUES (?, ?)", (request_id, cur.lastrowid))
             return int(cur.lastrowid)
 
     def toggle_item(self, item_id: int) -> None:
@@ -640,9 +653,24 @@ class Storage:
             return db.execute("DELETE FROM residents WHERE id = ?", (resident_id,)).rowcount > 0
 
     # --- Full Backup Export ---
+    def get_waste(self) -> Dict[str, Any]:
+        with self.connect() as db:
+            row = db.execute("SELECT payload FROM waste_calendar WHERE id=1").fetchone()
+            return json.loads(row[0]) if row else waste.empty()
+
+    def save_waste(self, calendar: Dict[str, Any]) -> bool:
+        with self.connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute("SELECT payload FROM waste_calendar WHERE id=1").fetchone()
+            if calendar["revision"] != (json.loads(row[0])["revision"] if row else 0) + 1:
+                return False
+            db.execute("INSERT OR REPLACE INTO waste_calendar VALUES(1, ?)", (json.dumps(calendar),))
+            return True
+
     def export_backup(self) -> Dict[str, Any]:
         return {
             "exported_at": utc_now_iso(),
+            "waste": self.get_waste(),
             "items": self.list_items(),
             "memories": self.list_memories(),
             "routines": self.list_routines(),
