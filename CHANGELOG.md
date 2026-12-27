@@ -17,6 +17,14 @@ Alle wesentlichen Änderungen an `Zuhause.` stehen in dieser Datei. Die Gliederu
 
 ## [Unreleased]
 
+Noch nichts übernommen.
+
+---
+
+## [0.0.5] – 2026-12-27
+
+Übernommen in `develop`: [`79a958b`] (#10).
+
 ### Security
 
 - Geräte koppeln sich über ein Sitzungscookie, sodass Links und QR-Codes keinen Zugangsschlüssel mehr preisgeben.
@@ -134,3 +142,4 @@ Alle wesentlichen Änderungen an `Zuhause.` stehen in dieser Datei. Die Gliederu
 [`d6c8f7c`]: https://github.com/TEMKENG/zuhause/commit/d6c8f7c
 [`dca09c4`]: https://github.com/TEMKENG/zuhause/commit/dca09c4
 [`f8012ca`]: https://github.com/TEMKENG/zuhause/commit/f8012ca
+[`79a958b`]: https://github.com/TEMKENG/zuhause/commit/79a958b
